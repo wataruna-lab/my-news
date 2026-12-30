@@ -28,12 +28,41 @@ JST = timezone(timedelta(hours=9))
 _gnews_lock = threading.Lock()
 _last_gnews_ts = 0.0
 
-# 茨城県内の地名・関連ワード（茨城全般のフッター誤爆防止用）
+# 全媒体共通：ニュースではないゴミページ（検索結果・知恵袋・求人・不動産・映画上映時間・通販等）を確実に除外
+GLOBAL_NON_NEWS_TITLE_RE = re.compile(
+    r"(の検索結果$|"
+    r"リアルタイム検索|"
+    r"に関する記事・求人情報|"
+    r"日経メディカル\s*ワークス|"
+    r"の上映時間|"
+    r"一棟アパート|一棟マンション|中古マンション|新築一戸建て|"
+    r"の天気予報$|"
+    r"迷い犬|猫里親会|"
+    r"ペットのおやつ|2sサイズ|２ｓサイズ|"
+    r"チケット販売中|事前チケットが販売中|"
+    r"に質問です。)"
+)
+
+# 全媒体共通：非ニュース発信元（Googleニュースの <source> タグ名で除外）
+BLOCKED_ORIGIN_SOURCES_RE = re.compile(
+    r"(Yahoo!知恵袋|知恵袋|Yahoo!リアルタイム検索|"
+    r"Ameba|アメブロ|Amebaブログ|"
+    r"健美家|楽待|SUUMO|ホームズ|アットホーム|"
+    r"メルカリ|Yahoo!オークション|ヤフオク|楽天市場|Amazon|"
+    r"日経メディカル\s*ワークス|Indeed|求人ボックス|タウンワーク|バイトル|"
+    r"TOHOシネマズ|映画\.com|シネマトゥデイ上映|"
+    r"食べログ|ホットペッパー|ぐるなび|"
+    r"X\s*\(旧\s*Twitter\)|Instagram|Facebook|TikTok|note|Togetter|まとめ|"
+    r"岩手日報)"
+)
+
+# 茨城県内の地名・関連ワード（茨城全般のタイトルチェック用）
 IBARAKI_SCOPE_RE = re.compile(
     r"(茨城|土浦|水戸|つくば|筑波|笠間|城里|友部|石岡|かすみがうら|阿見|岩間|桜川|"
     r"ひたちなか|那珂|谷田部|牛久|守谷|谷和原|稲敷|日立|常陸|東海村|大洗|鉾田|鹿嶋|鹿島|"
     r"取手|龍ケ崎|竜ケ崎|古河|結城|常総|坂東|下妻|筑西|小美玉|行方|潮来|神栖|高萩|北茨城|"
-    r"大子|美浦|河内|八千代|五霞|境町|利根町|霞ケ浦|霞ヶ浦|袋田|偕楽園|常磐線|常磐道|北関東道)"
+    r"大子|美浦|河内|八千代|五霞|境町|利根町|霞ケ浦|霞ヶ浦|袋田|偕楽園|常磐線|常磐道|北関東道|"
+    r"県警|県教委|県指定)"
 )
 
 # 地震フィルター用：関東エリア判定
@@ -153,6 +182,26 @@ def clean_title(raw: str) -> str:
     return text
 
 
+def normalize_title_key(title: str) -> str:
+    """URLが違っても同一記事のダブりを検出するための正規化キー"""
+    t = title.translate(FULLWIDTH_DIGITS).lower()
+    t = re.sub(r"\[[^\]]*\]|【[^】]*】|（[^）]*）|\([^)]*\)", "", t)
+    t = re.sub(r"[\s\u3000・、。,.!！?？「」『』\"'\-–—:/／|｜]+", "", t)
+    return t[:45]
+
+
+def is_non_news_noise(title: str, origin_source: str = "") -> bool:
+    """検索結果ページ・SNS投稿・知恵袋・求人・不動産・通販などの非ニュースを除外"""
+    if origin_source and BLOCKED_ORIGIN_SOURCES_RE.search(origin_source):
+        return True
+    if GLOBAL_NON_NEWS_TITLE_RE.search(title):
+        return True
+    # ハッシュタグが2個以上あるSNS宣伝投稿を除外
+    if len(re.findall(r"[#＃]\S+", title)) >= 2:
+        return True
+    return False
+
+
 def parse_timestamp(raw: str) -> int:
     if not raw:
         return 0
@@ -246,49 +295,28 @@ def fetch_og_image(article_url: str) -> str:
 
 
 def should_drop_earthquake(title: str) -> bool:
-    """
-    地震フィルター（全媒体共通）:
-    - 固定ポータルページ（地震情報・速報 / 最新の震度・震源）は除外
-    - 関東の地震は震度に関係なく残す
-    - 関東以外の地震は、震度4以上（または津波警報・注意報）のみ残し、震度3以下は全カット
-    """
     if "地震" not in title and "震度" not in title:
         return False
-
     if WEATHER_STATIC_PAGE_RE.search(title):
         return True
-
-    # 関東エリアなら震度に関係なく残す
     if KANTO_AREA_RE.search(title):
         return False
 
     norm = title.translate(FULLWIDTH_DIGITS)
-
-    # 震度4以上、または津波警報・注意報なら全国残す
     if re.search(r"震度\s*[4-7]", norm) or re.search(r"(?:大津波警報|津波警報|津波注意報)", norm):
         return False
-
-    # 震度1〜3の関東外地震は全カット
     if re.search(r"震度\s*[1-3]", norm):
         return True
-
     return False
 
 
 def should_drop_weather(title: str, allowed_areas: list) -> bool:
-    """
-    気象フィルター（気象協会・ウェザーニュース向け）:
-    - 固定トップページ・広域過去実況（過去のアメダス実況・過去の雨雲レーダー）を除外
-    - アメダス／レーダー系は指定5エリア（土浦・かすみがうら・水戸・笠間・城里）のみ許可
-    """
     if WEATHER_STATIC_PAGE_RE.search(title):
         return True
-
     if WEATHER_STATION_RE.search(title):
         areas = allowed_areas or DEFAULT_WEATHER_AREAS
         if not any(area in title for area in areas):
             return True
-
     return False
 
 
@@ -316,7 +344,7 @@ def filter_and_tag_traffic(title: str) -> list:
     return area_tags if area_tags else ["茨城"]
 
 
-def parse_feed(xml_bytes: bytes, source: dict) -> list:
+def parse_feed(xml_bytes: bytes, source: dict, feed_url: str = "") -> list:
     text = xml_bytes.decode("utf-8", errors="replace")
     text = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", text)
     root = ET.fromstring(text.encode("utf-8"))
@@ -330,7 +358,10 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
     limit = int(source.get("limit", 20))
     category = source.get("category", "domestic")
     require_ibaraki_title = bool(source.get("require_ibaraki_title", False))
+    require_raw_title_match = source.get("require_raw_title_match", "")
     weather_areas = source.get("weather_areas", DEFAULT_WEATHER_AREAS)
+    is_direct_official_social = "bsky.app/" in feed_url
+
     items = []
 
     for node in nodes:
@@ -361,11 +392,17 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
             first_line = desc_raw.splitlines()[0].strip()
             title_raw = first_line or desc_raw
 
-        if category == "ibaraki" and origin_source and "岩手日報" in origin_source:
-            continue
+        # 元タイトルに特定文字列を必須とするソース（例：Yahoo!ニュース内の茨城新聞クロスアイ記事のみ通す）
+        if require_raw_title_match and not is_direct_official_social:
+            if require_raw_title_match not in title_raw:
+                continue
 
         title = clean_title(title_raw)
         if not title or not link:
+            continue
+
+        # 全媒体共通：検索結果ページ・知恵袋・SNS宣伝・不動産・求人などの非ニュースを除外
+        if is_non_news_noise(title, origin_source):
             continue
 
         # 全媒体共通：震度3以下の関東外地震＆固定地震ポータルをカット
@@ -404,8 +441,21 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
             item["areas"] = areas
         items.append(item)
 
+    # 同一ソース内でのタイトル重複を除去してから上位 limit 件を採用
     items.sort(key=lambda x: x["ts"], reverse=True)
-    return items[:limit]
+    deduped_source = []
+    seen_titles = set()
+    for it in items:
+        tkey = normalize_title_key(it["title"])
+        if tkey and tkey in seen_titles:
+            continue
+        if tkey:
+            seen_titles.add(tkey)
+        deduped_source.append(it)
+        if len(deduped_source) >= limit:
+            break
+
+    return deduped_source
 
 
 def format_err(e: Exception) -> str:
@@ -416,21 +466,23 @@ def format_err(e: Exception) -> str:
 
 def fetch_source(source: dict) -> tuple:
     urls = [source["url"]]
-    if source.get("fallback_url"):
+    if source.get("fallback_urls"):
+        urls.extend(source["fallback_urls"])
+    elif source.get("fallback_url"):
         urls.append(source["fallback_url"])
 
     errors = []
-    used_url = ""
+    used_label = ""
     items = []
 
     for idx, u in enumerate(urls):
-        label = "primary" if idx == 0 else "fallback"
+        label = "primary" if idx == 0 else f"fallback{idx}"
         try:
             raw = fetch_url(u, timeout=14, retries=2)
-            parsed = parse_feed(raw, source)
+            parsed = parse_feed(raw, source, feed_url=u)
             if parsed:
                 items = parsed
-                used_url = label
+                used_label = label
                 break
             errors.append(f"{label}:0件")
         except Exception as e:
@@ -464,7 +516,7 @@ def fetch_source(source: dict) -> tuple:
         "color": source["color"],
         "ok": True,
         "count": len(items),
-        "detail": f"{used_url} ({len(items)}件)",
+        "detail": f"{used_label} ({len(items)}件)",
     }
 
 
@@ -519,6 +571,8 @@ def main():
         t = clean_title(a.get("title", ""))
         if not t:
             continue
+        if is_non_news_noise(t):
+            continue
         if should_drop_earthquake(t):
             continue
         if a.get("category") == "weather":
@@ -534,13 +588,21 @@ def main():
 
     merged = [a for a in (new_articles + cleaned_old) if not a.get("ts") or a["ts"] >= cutoff_ms]
 
-    seen = set()
+    # URL重複＆同一ソース内・同一カテゴリ内のタイトル重複を除去して新着順ソート
+    seen_links = set()
+    seen_cat_titles = set()
     deduped = []
     for a in sorted(merged, key=lambda x: x.get("ts", 0), reverse=True):
         link = a.get("link", "")
-        if not link or link in seen:
+        if not link or link in seen_links:
             continue
-        seen.add(link)
+        tkey = normalize_title_key(a.get("title", ""))
+        cat_tkey = (a.get("category", ""), tkey) if tkey else None
+        if cat_tkey and cat_tkey in seen_cat_titles:
+            continue
+        seen_links.add(link)
+        if cat_tkey:
+            seen_cat_titles.add(cat_tkey)
         deduped.append(a)
         if len(deduped) >= MAX_ARTICLES:
             break
