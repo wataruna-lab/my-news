@@ -10,7 +10,9 @@ import html
 import json
 import os
 import re
+import threading
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
@@ -19,9 +21,13 @@ SOURCES_FILE = "sources.json"
 OUTPUT_FILE = "news.json"
 MAX_KEEP_DAYS = 7
 MAX_ARTICLES = 600
-USER_AGENT = "Mozilla/5.0 (compatible; MyNewsBot/1.0; +https://github.com/)"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 JST = timezone(timedelta(hours=9))
+
+# Googleニュースへの同時アクセス過多（HTTP 429/503）を防ぐためのロック＆間隔制御
+_gnews_lock = threading.Lock()
+_last_gnews_ts = 0.0
 
 # 交通記事のエリア自動タグ付け定義
 TRAFFIC_AREA_RULES = [
@@ -34,17 +40,47 @@ TRAFFIC_AREA_RULES = [
 ]
 
 
-def fetch_url(url: str, timeout: int = 12) -> bytes:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/rss+xml, application/xml, text/xml, text/html, */*",
-            "Accept-Language": "ja,en;q=0.8",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as res:
-        return res.read()
+def wait_if_google_news(url: str):
+    global _last_gnews_ts
+    if "news.google.com" not in url:
+        return
+    with _gnews_lock:
+        now = time.monotonic()
+        gap = 0.7 - (now - _last_gnews_ts)
+        if gap > 0:
+            time.sleep(gap)
+        _last_gnews_ts = time.monotonic()
+
+
+def fetch_url(url: str, timeout: int = 14, retries: int = 2) -> bytes:
+    last_err = None
+    for attempt in range(retries + 1):
+        wait_if_google_news(url)
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept": "application/rss+xml, application/xml, text/xml, text/html, */*",
+                    "Accept-Language": "ja,en;q=0.8",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                return res.read()
+        except urllib.error.HTTPError as e:
+            last_err = e
+            # 429 / 5xx のみリトライ
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(1.0 * (attempt + 1))
+                continue
+            raise
+    raise last_err
 
 
 def local_name(tag: str) -> str:
@@ -93,7 +129,6 @@ def extract_img_from_html(text: str) -> str:
 
 
 def extract_thumb_from_node(node: ET.Element) -> str:
-    # media:thumbnail / media:content / enclosure
     for child in node:
         lname = local_name(child.tag).lower()
         if lname == "thumbnail":
@@ -119,7 +154,6 @@ def extract_thumb_from_node(node: ET.Element) -> str:
             ):
                 return u
 
-    # description / encoded 内の <img>
     for child in node:
         lname = local_name(child.tag).lower()
         if lname in ("description", "encoded", "summary", "content") and child.text:
@@ -165,12 +199,10 @@ def detect_traffic_areas(title: str) -> list:
 
 
 def parse_feed(xml_bytes: bytes, source: dict) -> list:
-    # 制御文字の混入対策
     text = xml_bytes.decode("utf-8", errors="replace")
     text = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", text)
     root = ET.fromstring(text.encode("utf-8"))
 
-    # RSS 2.0 / RSS 1.0 (RDF) の item、または Atom の entry を探索
     nodes = [el for el in root.iter() if local_name(el.tag) == "item"]
     is_atom = False
     if not nodes:
@@ -180,7 +212,9 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
     limit = int(source.get("limit", 20))
     items = []
 
-    for node in nodes[:limit]:
+    # 全ノードをパースしてから新着順に並べ替えて上位 limit 件を抽出
+    # （GoogleニュースRSSが「関連度順」で返すため、古い人気記事で新着が埋もれるのを防止）
+    for node in nodes:
         title_raw = ""
         link = ""
         date_raw = ""
@@ -219,7 +253,14 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
             item["areas"] = detect_traffic_areas(title)
         items.append(item)
 
-    return items
+    items.sort(key=lambda x: x["ts"], reverse=True)
+    return items[:limit]
+
+
+def format_err(e: Exception) -> str:
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP{e.code}"
+    return type(e).__name__
 
 
 def fetch_source(source: dict) -> tuple:
@@ -232,16 +273,17 @@ def fetch_source(source: dict) -> tuple:
     items = []
 
     for idx, u in enumerate(urls):
+        label = "primary" if idx == 0 else "fallback"
         try:
-            raw = fetch_url(u, timeout=14)
+            raw = fetch_url(u, timeout=14, retries=2)
             parsed = parse_feed(raw, source)
             if parsed:
                 items = parsed
-                used_url = "primary" if idx == 0 else "fallback"
+                used_url = label
                 break
-            errors.append(f"{'primary' if idx == 0 else 'fallback'}:0件")
+            errors.append(f"{label}:0件")
         except Exception as e:
-            errors.append(f"{'primary' if idx == 0 else 'fallback'}:{type(e).__name__}")
+            errors.append(f"{label}:{format_err(e)}")
 
     if not items:
         return source["id"], [], {
@@ -292,14 +334,13 @@ def main():
         sources = json.load(f)
 
     existing_articles = load_existing_articles()
-    # 既存のサムネイルキャッシュを引き継いでOGP取得を節約
     old_thumb_map = {a["link"]: a["thumb"] for a in existing_articles if a.get("link") and a.get("thumb")}
 
     succeeded_ids = set()
     new_articles = []
     source_statuses = {}
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
         futures = [executor.submit(fetch_source, src) for src in sources]
         for fut in concurrent.futures.as_completed(futures):
             sid, items, status = fut.result()
@@ -311,10 +352,8 @@ def main():
                         a["thumb"] = old_thumb_map[a["link"]]
                 new_articles.extend(items)
 
-    # sources.json の並び順でステータスを整列
     ordered_statuses = [source_statuses[s["id"]] for s in sources if s["id"] in source_statuses]
 
-    # 今回失敗した媒体は前回の記事を維持（7日以内のみ）
     cutoff_ms = int((time.time() - MAX_KEEP_DAYS * 86400) * 1000)
     valid_source_ids = {s["id"] for s in sources}
     kept_old = [
@@ -326,7 +365,6 @@ def main():
 
     merged = [a for a in (new_articles + kept_old) if not a.get("ts") or a["ts"] >= cutoff_ms]
 
-    # URL重複除去＆新着順ソート
     seen = set()
     deduped = []
     for a in sorted(merged, key=lambda x: x.get("ts", 0), reverse=True):

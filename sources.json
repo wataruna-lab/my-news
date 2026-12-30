@@ -5,7 +5,7 @@
     "category": "domestic",
     "color": "#0088cc",
     "url": "https://news.web.nhk/n-data/conf/na/rss/cat0.xml",
-    "fallback_url": "https://news.google.com/rss/search?q=site:news.web.nhk+OR+site:nhk.or.jp+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=(site:news.web.nhk+OR+site:nhk.or.jp)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "fetch_ogp": true,
     "limit": 20
   },
@@ -14,7 +14,7 @@
     "name": "朝日",
     "category": "domestic",
     "color": "#1976d2",
-    "url": "https://news.google.com/rss/search?q=site:asahi.com+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:asahi.com+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -22,7 +22,7 @@
     "name": "読売",
     "category": "domestic",
     "color": "#2e7d32",
-    "url": "https://news.google.com/rss/search?q=site:yomiuri.co.jp+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:yomiuri.co.jp+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -30,7 +30,7 @@
     "name": "産経",
     "category": "domestic",
     "color": "#d32f2f",
-    "url": "https://news.google.com/rss/search?q=site:sankei.com+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:sankei.com+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -38,7 +38,7 @@
     "name": "日経",
     "category": "domestic",
     "color": "#4f83cc",
-    "url": "https://news.google.com/rss/search?q=site:nikkei.com+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:nikkei.com+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -47,7 +47,7 @@
     "category": "domestic",
     "color": "#00695c",
     "url": "https://assets.wor.jp/rss/rdf/ynnews/news.rdf",
-    "fallback_url": "https://news.google.com/rss/search?q=(site:47news.jp+OR+site:kyodo.co.jp)+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=(site:47news.jp+OR+site:kyodo.co.jp)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "fetch_ogp": true,
     "limit": 20
   },
@@ -56,7 +56,7 @@
     "name": "時事通信",
     "category": "domestic",
     "color": "#3949ab",
-    "url": "https://news.google.com/rss/search?q=site:jiji.com+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:jiji.com+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -74,7 +74,7 @@
     "category": "world",
     "color": "#cc0000",
     "url": "https://feeds.cnn.co.jp/cnn/rss",
-    "fallback_url": "https://news.google.com/rss/search?q=site:cnn.co.jp+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=site:cnn.co.jp+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "fetch_ogp": true,
     "limit": 20
   },
@@ -83,7 +83,8 @@
     "name": "ロイター",
     "category": "world",
     "color": "#ef6c00",
-    "url": "https://news.google.com/rss/search?q=site:jp.reuters.com+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=(site:jp.reuters.com+OR+site:reuters.com)+%E3%83%AD%E3%82%A4%E3%82%BF%E3%83%BC+when:3d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=site:reuters.com+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -92,6 +93,7 @@
     "category": "ibaraki",
     "color": "#00897b",
     "url": "https://news.google.com/rss/search?q=site:ibarakinews.jp+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=%E8%8C%A8%E5%9F%8E%E6%96%B0%E8%81%9E+when:7d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -99,7 +101,7 @@
     "name": "茨城全般",
     "category": "ibaraki",
     "color": "#43a047",
-    "url": "https://news.google.com/rss/search?q=%E8%8C%A8%E5%9F%8E%E7%9C%8C+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=(%E8%8C%A8%E5%9F%8E%E7%9C%8C+OR+%E6%B0%B4%E6%88%B8%E5%B8%82+OR+%E3%81%A4%E3%81%8F%E3%81%B0%E5%B8%82+OR+%E5%9C%9F%E6%B5%A6%E5%B8%82)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   },
   {
@@ -107,7 +109,7 @@
     "name": "気象協会",
     "category": "weather",
     "color": "#0288d1",
-    "url": "https://news.google.com/rss/search?q=site:tenki.jp+(%E8%8C%A8%E5%9F%8E+OR+%E9%96%A2%E6%9D%B1)+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:tenki.jp+(%E8%8C%A8%E5%9F%8E+OR+%E9%96%A2%E6%9D%B1)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 15
   },
   {
@@ -115,7 +117,7 @@
     "name": "ウェザーニュース",
     "category": "weather",
     "color": "#00acc1",
-    "url": "https://news.google.com/rss/search?q=site:weathernews.jp+(%E8%8C%A8%E5%9F%8E+OR+%E9%96%A2%E6%9D%B1)+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site:weathernews.jp+(%E8%8C%A8%E5%9F%8E+OR+%E9%96%A2%E6%9D%B1)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 15
   },
   {
@@ -123,7 +125,7 @@
     "name": "茨城交通",
     "category": "traffic",
     "color": "#f57c00",
-    "url": "https://news.google.com/rss/search?q=(%E5%9C%9F%E6%B5%A6+OR+%E6%B0%B4%E6%88%B8+OR+%E3%81%A4%E3%81%8F%E3%81%B0+OR+%E7%AC%A0%E9%96%93+OR+%E5%9F%8E%E9%87%8C+OR+%E5%B8%B8%E7%A3%90%E9%81%93+OR+%E5%8C%97%E9%96%A2%E6%9D%B1%E9%81%93+OR+%E5%9C%8F%E5%A4%AE%E9%81%93+OR+%E5%9B%BD%E9%81%936%E5%8F%B7+OR+%E5%9B%BD%E9%81%9350%E5%8F%B7+OR+%E5%9B%BD%E9%81%93123%E5%8F%B7)+(%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81+OR+%E6%B8%8B%E6%BB%9E+OR+%E4%BA%8B%E6%95%85+OR+%E8%A6%8F%E5%88%B6+OR+%E9%81%8B%E8%BB%A2%E8%A6%8B%E5%90%88%E3%82%8F%E3%81%9B)+when:7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=(%E5%9C%9F%E6%B5%A6+OR+%E6%B0%B4%E6%88%B8+OR+%E3%81%A4%E3%81%8F%E3%81%B0+OR+%E7%AC%A0%E9%96%93+OR+%E5%9F%8E%E9%87%8C+OR+%E5%B8%B8%E7%A3%90%E9%81%93+OR+%E5%8C%97%E9%96%A2%E6%9D%B1%E9%81%93+OR+%E5%9C%8F%E5%A4%AE%E9%81%93+OR+%E5%9B%BD%E9%81%936%E5%8F%B7+OR+%E5%9B%BD%E9%81%9350%E5%8F%B7+OR+%E5%9B%BD%E9%81%93123%E5%8F%B7)+(%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81+OR+%E6%B8%8B%E6%BB%9E+OR+%E4%BA%8B%E6%95%85+OR+%E8%A6%8F%E5%88%B6+OR+%E9%81%8B%E8%BB%A2%E8%A6%8B%E5%90%88%E3%82%8F%E3%81%9B)+when:3d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   }
 ]
