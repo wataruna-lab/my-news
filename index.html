@@ -64,7 +64,7 @@
     letter-spacing: -0.5px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
   .logo span { color: var(--accent); }
   .actions {
@@ -83,38 +83,65 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    text-decoration: none;
   }
   .icon-btn:active { opacity: 0.7; }
   .icon-btn.spinning .spin-icon {
     display: inline-block;
-    animation: spin 0.9s linear infinite;
+    animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* 媒体フィルタータブ */
-  .tabs {
+  /* カテゴリタブ（上段） */
+  .cat-tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 4px 12px 0;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    flex: 0 0 auto;
+    border: none;
+    background: transparent;
+    color: var(--sub);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+  }
+  .cat-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* 媒体・エリア サブチップ（下段） */
+  .sub-tabs {
     display: flex;
     overflow-x: auto;
     gap: 6px;
-    padding: 6px 14px 10px;
+    padding: 8px 12px;
     scrollbar-width: none;
   }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab {
+  .sub-tabs::-webkit-scrollbar { display: none; }
+  .chip {
     flex: 0 0 auto;
     border: none;
     background: var(--chip-bg);
     color: var(--text);
-    padding: 5px 12px;
+    padding: 4px 11px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 5px;
   }
-  .tab.active {
+  .chip.active {
     background: var(--chip-active);
     color: var(--chip-active-text);
   }
@@ -124,6 +151,40 @@
     border-radius: 50%;
     display: inline-block;
   }
+
+  /* 交通クイックリンクバー（交通タブ時のみ表示） */
+  .quick-bar {
+    display: none;
+    padding: 10px 14px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .quick-bar.open { display: block; }
+  .quick-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--sub);
+    margin-bottom: 6px;
+  }
+  .quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .quick-link:active { opacity: 0.7; }
 
   /* ステータスバー＆診断パネル */
   .status-bar {
@@ -151,10 +212,6 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .mini-btn.retry {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
   .diag-panel {
     display: none;
     margin: 0 14px 10px;
@@ -177,7 +234,7 @@
   .diag-ok { color: var(--ok); font-weight: 700; }
   .diag-ng { color: var(--danger); font-weight: 700; }
 
-  /* 記事リスト（ヤフーニュース風コンパクト表示＋右サムネイル） */
+  /* 記事リスト */
   main {
     max-width: 720px;
     margin: 0 auto;
@@ -219,13 +276,37 @@
   .news-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
     font-size: 11px;
     color: var(--sub);
   }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 0.2px;
+  }
+  .area-tag {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--chip-bg);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .new-tag {
+    color: var(--danger);
+    font-weight: 800;
+    font-size: 10px;
+  }
   .news-thumb-wrap {
     flex: 0 0 auto;
-    width: 80px;
+    width: 82px;
     height: 58px;
     border-radius: 6px;
     overflow: hidden;
@@ -241,28 +322,15 @@
   .news-item.is-read .news-thumb {
     opacity: 0.55;
   }
-  .badge {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-weight: 700;
-    color: #fff;
-    font-size: 10px;
-    letter-spacing: 0.2px;
-  }
-  .new-tag {
-    color: var(--danger);
-    font-weight: 800;
-    font-size: 10px;
-  }
   .empty {
     text-align: center;
     padding: 40px 20px;
     color: var(--sub);
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.7;
   }
 
-  /* モーダル（設定） */
+  /* モーダル */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -329,120 +397,56 @@
     color: var(--sub);
     margin-top: 2px;
   }
-  select {
-    padding: 7px 10px;
+  select, textarea {
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--card);
     color: var(--text);
     font-size: 13px;
-    font-weight: 600;
   }
+  select { padding: 7px 10px; font-weight: 600; }
+  textarea { width: 100%; padding: 9px 10px; resize: vertical; min-height: 68px; font-family: inherit; }
 
-  .add-form {
+  .source-grid {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
     gap: 8px;
-    background: var(--bg);
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
   }
-  .input-row {
+  .source-toggle {
     display: flex;
-    gap: 6px;
-  }
-  input[type="text"], textarea {
-    width: 100%;
-    padding: 9px 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 8px;
-    background: var(--card);
-    color: var(--text);
-    font-size: 14px;
-  }
-  textarea { resize: vertical; min-height: 64px; font-family: inherit; }
-  .primary-btn {
-    border: none;
-    background: var(--accent);
-    color: #fff;
-    padding: 9px 14px;
-    border-radius: 8px;
+    font-size: 12px;
     font-weight: 700;
-    font-size: 13px;
+  }
+  .source-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .switch {
+    width: 36px;
+    height: 20px;
+    accent-color: var(--accent);
     cursor: pointer;
+    flex-shrink: 0;
   }
   .hint {
     font-size: 11px;
     color: var(--sub);
-    margin: 0;
+    margin: 6px 0 0;
+    line-height: 1.5;
   }
-
-  .source-list {
+  .btn-row {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: 8px;
-  }
-  .source-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg);
-  }
-  .source-info {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-  .source-name {
-    font-weight: 700;
-    font-size: 13px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .source-sub {
-    font-size: 10px;
-    color: var(--sub);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .source-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .del-btn {
-    border: none;
-    background: transparent;
-    color: var(--danger);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 4px 6px;
-  }
-  .switch {
-    width: 38px;
-    height: 22px;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-  .danger-outline {
-    border: 1px solid var(--danger);
-    background: transparent;
-    color: var(--danger);
-    padding: 7px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 8px;
+    margin-top: 6px;
   }
 </style>
 </head>
@@ -452,27 +456,38 @@
   <div class="top-bar">
     <div class="logo">My<span>News</span></div>
     <div class="actions">
-      <button id="refreshBtn" class="icon-btn" title="最新を取得"><span class="spin-icon">↻</span> 更新</button>
+      <button id="refreshBtn" class="icon-btn" title="最新データを再読込"><span class="spin-icon">↻</span> 更新</button>
       <button id="themeBtn" class="icon-btn" title="テーマ切替">🌙</button>
       <button id="settingsBtn" class="icon-btn">⚙ 設定</button>
     </div>
   </div>
-  <div id="tabs" class="tabs"></div>
+  <div id="catTabs" class="cat-tabs"></div>
+  <div id="subTabs" class="sub-tabs"></div>
 </header>
 
 <main>
+  <!-- 交通タブ専用のリアルタイムリンク -->
+  <div id="trafficQuickBar" class="quick-bar">
+    <div class="quick-title">リアルタイム道路交通・規制マップ（外部公式）</div>
+    <div class="quick-links">
+      <a class="quick-link" href="https://www.jartic.or.jp/" target="_blank" rel="noopener">🚗 JARTIC 渋滞情報</a>
+      <a class="quick-link" href="https://www.driveplaza.com/traffic/" target="_blank" rel="noopener">🛣️ ドラぷら（高速）</a>
+      <a class="quick-link" href="https://www.pref.ibaraki.jp/doboku/doiji/kanri/kisei.html" target="_blank" rel="noopener">🚧 茨城県 通行規制</a>
+      <a class="quick-link" href="https://www.pref.ibaraki.jp/doboku/doiji/kanri/traffic/cont/top.htm" target="_blank" rel="noopener">⚠️ 茨城県 災害通行止</a>
+    </div>
+  </div>
+
   <div class="status-bar">
-    <span id="statusText">読み込み準備中...</span>
+    <span id="statusText">読み込み中...</span>
     <div class="status-actions">
       <span id="infoBadge"></span>
-      <button id="retryFailedBtn" class="mini-btn retry" style="display:none;">失敗分のみ再取得</button>
-      <button id="diagToggleBtn" class="mini-btn">通信ログ</button>
+      <button id="diagToggleBtn" class="mini-btn">取得ログ</button>
     </div>
   </div>
   <div id="diagPanel" class="diag-panel"></div>
 
   <div id="newsList" class="news-list">
-    <div class="empty">ニュースを取得しています...</div>
+    <div class="empty">ニュースデータを読み込んでいます...</div>
   </div>
 </main>
 
@@ -484,7 +499,6 @@
       <button id="closeModalBtn" class="icon-btn">閉じる</button>
     </div>
     <div class="modal-body">
-
       <div class="section-title">表示設定</div>
       <div class="pref-card">
         <div class="pref-row">
@@ -505,81 +519,62 @@
         <div class="pref-row">
           <div>
             <div class="pref-label">サムネイル画像を表示</div>
-            <div class="pref-desc">RSSに画像が含まれる記事のみ右側に小さく表示します</div>
+            <div class="pref-desc">画像が取得できた記事のみ右側に小さく表示します</div>
           </div>
           <input id="showThumbToggle" type="checkbox" class="switch">
         </div>
       </div>
 
-      <div class="section-title">ニュース会社・テーマを追加</div>
-      <div class="add-form">
-        <input id="addName" type="text" placeholder="表示名（例：毎日新聞、茨城イベント、ロイター）">
-        <input id="addTarget" type="text" placeholder="ドメイン（mainichi.jp） / キーワード（茨城県） / RSS URL">
-        <div class="input-row">
-          <input id="addColor" type="color" value="#2e7d32" style="width:44px;height:38px;padding:2px;border-radius:8px;border:1px solid var(--border);background:var(--card);">
-          <button id="addSourceBtn" class="primary-btn" style="flex:1;">＋ 追加する</button>
-        </div>
-        <p class="hint">※ドメイン（例：bunshun.jp）を入れるとサイト指定、日本語キーワード（例：つくば市）を入れるとテーマ特化のGoogleニュースRSSを自動生成します。公式RSSのURL（https://...）もそのまま貼れます。</p>
-      </div>
-
-      <div class="section-title">登録中の媒体（ON/OFF切替）</div>
-      <div id="sourceList" class="source-list"></div>
+      <div class="section-title">表示する媒体（ON/OFF切替）</div>
+      <div id="sourceGrid" class="source-grid"></div>
+      <p class="hint">※媒体の追加・変更は GitHub リポジトリ内の <code>sources.json</code> を編集すると30分以内の自動取得に反映されます。</p>
 
       <div class="section-title">NGワード（見たくない記事を非表示）</div>
       <textarea id="ngWordsInput" placeholder="改行またはカンマ区切りで入力（例：熱愛, 炎上, PR, 占い）"></textarea>
-      <p class="hint" style="margin-top:4px;">入力後「閉じる」を押すと即反映されます。</p>
+      <p class="hint">入力後「閉じる」を押すと即反映されます。</p>
 
-      <div class="section-title">メンテナンス</div>
-      <button id="clearReadBtn" class="icon-btn">既読履歴をリセット</button>
-      <button id="resetAllBtn" class="danger-outline">初期プリセットに戻す</button>
+      <div class="section-title">メンテナンス・手動更新</div>
+      <div class="btn-row">
+        <button id="clearReadBtn" class="icon-btn">既読履歴をリセット</button>
+        <a id="actionsLink" class="icon-btn" href="#" target="_blank" rel="noopener" style="display:none;">⚡ GitHubで今すぐ収集</a>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
 const STORAGE_KEYS = {
-  SOURCES: 'mynews_sources_v3', // v3: 茨城新聞・茨城ニュース追加
+  PREFS: 'mynews_v4_prefs',
+  HIDDEN_SOURCES: 'mynews_v4_hidden',
   READ: 'mynews_read_v1',
   NG: 'mynews_ng_v1',
-  CACHE: 'mynews_cache_v3',
-  THEME: 'mynews_theme_v1',
-  PREFS: 'mynews_prefs_v1'
+  THEME: 'mynews_theme_v1'
 };
 
-const DEFAULT_PREFS = {
-  maxAgeHours: 24,  // デフォルト24時間で自動消去
-  showThumbs: true  // サムネイル表示ON
-};
-
-const MAX_CACHE_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 内部キャッシュは最大7日で自動掃除
-
-function makeGoogleNewsUrl(query) {
-  return `https://news.google.com/rss/search?q=${encodeURIComponent(query + ' when:7d')}&hl=ja&gl=JP&ceid=JP:ja`;
-}
-
-// 初期プリセット（全国紙・海外・IT＋茨城特化）
-const DEFAULT_SOURCES = [
-  { id: 'nhk', name: 'NHK', url: makeGoogleNewsUrl('site:nhk.or.jp OR site:news.web.nhk'), color: '#0088cc', enabled: true },
-  { id: 'ibaraki_np', name: '茨城新聞', url: makeGoogleNewsUrl('site:ibarakinews.jp'), color: '#00897b', enabled: true },
-  { id: 'ibaraki_all', name: '茨城', url: makeGoogleNewsUrl('茨城県'), color: '#43a047', enabled: true },
-  { id: 'asahi', name: '朝日', url: makeGoogleNewsUrl('site:asahi.com'), color: '#1976d2', enabled: true },
-  { id: 'sankei', name: '産経', url: makeGoogleNewsUrl('site:sankei.com'), color: '#d32f2f', enabled: true },
-  { id: 'yomiuri', name: '読売', url: makeGoogleNewsUrl('site:yomiuri.co.jp'), color: '#2e7d32', enabled: true },
-  { id: 'nikkei', name: '日経', url: makeGoogleNewsUrl('site:nikkei.com'), color: '#4f83cc', enabled: true },
-  { id: 'bbc', name: 'BBC', url: 'https://feeds.bbci.co.uk/japanese/rss.xml', color: '#b80000', enabled: true },
-  { id: 'gigazine', name: 'GIGAZINE', url: 'https://gigazine.net/news/rss_2.0/', color: '#8e24aa', enabled: true }
+const CATEGORIES = [
+  { id: 'ALL', label: 'すべて' },
+  { id: 'domestic', label: '国内' },
+  { id: 'world', label: '海外' },
+  { id: 'ibaraki', label: '茨城' },
+  { id: 'weather', label: '気象' },
+  { id: 'traffic', label: '交通' }
 ];
 
-let sources = loadJSON(STORAGE_KEYS.SOURCES, DEFAULT_SOURCES);
+const TRAFFIC_AREAS = ['ALL', '土浦', '水戸', 'つくば', '笠間', '城里', '高速・国道'];
+
+const DEFAULT_PREFS = {
+  maxAgeHours: 24,
+  showThumbs: true
+};
+
 let prefs = Object.assign({}, DEFAULT_PREFS, loadJSON(STORAGE_KEYS.PREFS, DEFAULT_PREFS));
+let hiddenSources = new Set(loadJSON(STORAGE_KEYS.HIDDEN_SOURCES, []));
 let readSet = new Set(loadJSON(STORAGE_KEYS.READ, []));
 let ngWords = loadJSON(STORAGE_KEYS.NG, []);
-let articles = purgeOldCache(loadJSON(STORAGE_KEYS.CACHE, []));
-let activeFilter = 'ALL';
-let isFetching = false;
-let lastFailedSources = [];
-let diagLogs = {};
-let preferredProxyIdx = 0;
+
+let feedData = { updated_at: '', updated_label: '', sources: [], articles: [] };
+let activeCat = 'ALL';
+let activeSub = 'ALL'; // 媒体ID または 交通エリア名
 
 function loadJSON(key, fallback) {
   try {
@@ -593,10 +588,18 @@ function saveJSON(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
-// 7日以上前のキャッシュを自動削除して軽量化
-function purgeOldCache(list) {
-  const cutoff = Date.now() - MAX_CACHE_AGE_MS;
-  return (list || []).filter(a => !a.ts || a.ts >= cutoff);
+// GitHub PagesのURLからActions手動実行ページへのリンクを自動生成
+function initActionsLink() {
+  const host = location.hostname;
+  if (host.endsWith('.github.io')) {
+    const user = host.replace('.github.io', '');
+    const repo = location.pathname.split('/').filter(Boolean)[0];
+    if (user && repo) {
+      const link = document.getElementById('actionsLink');
+      link.href = `https://github.com/${user}/${repo}/actions`;
+      link.style.display = 'inline-flex';
+    }
+  }
 }
 
 // テーマ適用
@@ -614,314 +617,51 @@ document.getElementById('themeBtn').addEventListener('click', () => {
   document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
 });
 
-const decoderEl = document.createElement('textarea');
-function decodeEntities(str) {
-  decoderEl.innerHTML = str || '';
-  return decoderEl.value;
-}
+// news.json 読み込み（GitHub Actions生成データ）
+async function loadFeed() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  document.getElementById('statusText').textContent = '最新データを読み込み中...';
 
-function cleanTitle(str) {
-  const decoded = decodeEntities(str);
-  return decoded.replace(/\s+-\s+[^-]+$/, '').replace(/\s+/g, ' ').trim();
-}
+  try {
+    const res = await fetch(`./news.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    feedData = await res.json();
 
-// HTML文字列から最初の画像URLを抽出
-function extractImgFromHTML(html) {
-  if (!html) return '';
-  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (!m) return '';
-  const url = decodeEntities(m[1]).trim();
-  return /^https?:\/\//i.test(url) ? url : '';
-}
-
-// XMLノードからサムネイルURLを抽出
-function extractThumbFromNode(node) {
-  // 1. media:thumbnail / media:content
-  const mediaThumbs = node.getElementsByTagNameNS('*', 'thumbnail');
-  if (mediaThumbs.length > 0) {
-    const u = mediaThumbs[0].getAttribute('url');
-    if (u && /^https?:\/\//i.test(u)) return u;
-  }
-  const mediaContents = node.getElementsByTagNameNS('*', 'content');
-  for (const mc of mediaContents) {
-    const u = mc.getAttribute('url') || '';
-    const medium = mc.getAttribute('medium') || '';
-    const type = mc.getAttribute('type') || '';
-    if (u && /^https?:\/\//i.test(u) && (medium === 'image' || type.startsWith('image/') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u))) {
-      return u;
-    }
-  }
-  // 2. enclosure
-  const enc = node.getElementsByTagName('enclosure')[0];
-  if (enc) {
-    const u = enc.getAttribute('url') || '';
-    const type = enc.getAttribute('type') || '';
-    if (u && /^https?:\/\//i.test(u) && (type.startsWith('image/') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u))) {
-      return u;
-    }
-  }
-  // 3. description / content:encoded 内の <img>
-  const desc = getTagText(node, 'description') || getTagTextNS(node, 'encoded') || getTagText(node, 'content');
-  return extractImgFromHTML(desc);
-}
-
-// XMLパース
-function parseXMLFeed(xmlText, source) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlText, 'text/xml');
-  if (doc.querySelector('parsererror')) {
-    throw new Error('XML parse error');
-  }
-
-  let nodes = Array.from(doc.getElementsByTagName('item'));
-  let isAtom = false;
-  if (nodes.length === 0) {
-    nodes = Array.from(doc.getElementsByTagName('entry'));
-    isAtom = true;
-  }
-
-  return nodes.slice(0, 20).map(node => {
-    const titleRaw = getTagText(node, 'title');
-    let link = '';
-    if (isAtom) {
-      const linkEl = node.getElementsByTagName('link')[0];
-      link = linkEl ? (linkEl.getAttribute('href') || linkEl.textContent) : '';
-    } else {
-      link = getTagText(node, 'link');
-    }
-    const dateRaw =
-      getTagText(node, 'pubDate') ||
-      getTagText(node, 'dc:date') ||
-      getTagTextNS(node, 'date') ||
-      getTagText(node, 'published') ||
-      getTagText(node, 'updated');
-
-    const ts = dateRaw ? Date.parse(dateRaw) : 0;
-    const thumb = extractThumbFromNode(node);
-
-    return {
-      title: cleanTitle(titleRaw),
-      link: link.trim(),
-      ts: isNaN(ts) ? 0 : ts,
-      thumb,
-      sourceId: source.id,
-      sourceName: source.name,
-      sourceColor: source.color
-    };
-  }).filter(a => a.title && a.link);
-}
-
-function getTagText(parent, tag) {
-  const el = parent.getElementsByTagName(tag)[0];
-  return el ? el.textContent.trim() : '';
-}
-function getTagTextNS(parent, localName) {
-  const el = parent.getElementsByTagNameNS('*', localName)[0];
-  return el ? el.textContent.trim() : '';
-}
-
-function fetchWithTimeout(url, ms) {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), ms);
-  return fetch(url, { signal: controller.signal, cache: 'no-store' }).finally(() => clearTimeout(id));
-}
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-// 4系統プロキシ
-const PROXIES = [
-  {
-    name: 'rss2json',
-    run: async (source) => {
-      const enc = encodeURIComponent(source.url);
-      const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}`, 6500);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (data.status !== 'ok' || !Array.isArray(data.items)) {
-        throw new Error(data.message || 'API error');
-      }
-      return data.items.slice(0, 20).map(item => {
-        let ts = 0;
-        if (item.pubDate) {
-          const iso = item.pubDate.includes('T') ? item.pubDate : item.pubDate.replace(' ', 'T') + 'Z';
-          ts = Date.parse(iso);
-        }
-        let thumb = '';
-        if (item.thumbnail && /^https?:\/\//i.test(item.thumbnail)) {
-          thumb = item.thumbnail;
-        } else if (item.enclosure && item.enclosure.link && /^https?:\/\//i.test(item.enclosure.link)) {
-          thumb = item.enclosure.link;
-        } else {
-          thumb = extractImgFromHTML(item.description || item.content || '');
-        }
-        return {
-          title: cleanTitle(item.title || ''),
-          link: (item.link || '').trim(),
-          ts: isNaN(ts) ? 0 : ts,
-          thumb,
-          sourceId: source.id,
-          sourceName: source.name,
-          sourceColor: source.color
-        };
-      }).filter(a => a.title && a.link);
-    }
-  },
-  {
-    name: 'codetabs',
-    run: async (source) => {
-      const enc = encodeURIComponent(source.url);
-      const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 7000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      return parseXMLFeed(text, source);
-    }
-  },
-  {
-    name: 'allorigins',
-    run: async (source) => {
-      const enc = encodeURIComponent(source.url);
-      const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}`, 7000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      return parseXMLFeed(text, source);
-    }
-  },
-  {
-    name: 'corsproxy',
-    run: async (source) => {
-      const enc = encodeURIComponent(source.url);
-      const res = await fetchWithTimeout(`https://corsproxy.io/?url=${enc}`, 6500);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      return parseXMLFeed(text, source);
-    }
-  }
-];
-
-async function fetchSingleSource(source) {
-  const order = [];
-  for (let i = 0; i < PROXIES.length; i++) {
-    order.push((preferredProxyIdx + i) % PROXIES.length);
-  }
-
-  const errors = [];
-  for (const idx of order) {
-    const proxy = PROXIES[idx];
-    try {
-      const items = await proxy.run(source);
-      if (items && items.length > 0) {
-        preferredProxyIdx = idx;
-        return { ok: true, items, proxy: proxy.name };
-      }
-      errors.push(`${proxy.name}:0件`);
-    } catch (err) {
-      const reason = err.name === 'AbortError' ? 'timeout' : (err.message || 'err');
-      errors.push(`${proxy.name}:${reason}`);
-    }
-    await sleep(150);
-  }
-  return { ok: false, items: [], errors };
-}
-
-async function fetchSources(targetSources, isRetryOnly = false) {
-  if (isFetching) return;
-  isFetching = true;
-  const refreshBtn = document.getElementById('refreshBtn');
-  refreshBtn.classList.add('spinning');
-  document.getElementById('retryFailedBtn').style.display = 'none';
-
-  if (targetSources.length === 0) {
-    articles = [];
+    const okCnt = (feedData.sources || []).filter(s => s.ok).length;
+    const totalCnt = (feedData.sources || []).length;
+    const label = feedData.updated_label || '不明';
+    document.getElementById('statusText').textContent = `最終収集 ${label}・${okCnt}/${totalCnt}社成功`;
+    renderDiag();
+    renderCatTabs();
+    renderSubTabs();
     renderList();
-    document.getElementById('statusText').textContent = '有効な媒体がありません（⚙設定から追加）';
-    refreshBtn.classList.remove('spinning');
-    isFetching = false;
-    return;
+  } catch (err) {
+    document.getElementById('statusText').textContent = 'news.json がまだ生成されていません';
+    document.getElementById('newsList').innerHTML = `
+      <div class="empty">
+        <strong>news.json の読み込みに失敗しました（${escapeHTML(err.message)}）</strong><br><br>
+        初回セットアップ時は、GitHubリポジトリの「Actions」タブから<br>
+        <strong>「Update News Feed」→「Run workflow」</strong> を1回実行してください。<br>
+        15秒ほどで <code>news.json</code> が自動生成されます。
+      </div>
+    `;
+  } finally {
+    btn.classList.remove('spinning');
   }
-
-  if (!isRetryOnly) diagLogs = {};
-
-  let done = 0;
-  const succeededIds = new Set();
-  const newlyCollected = [];
-  const failedNow = [];
-
-  document.getElementById('statusText').textContent = `取得中... (0/${targetSources.length}社)`;
-
-  const queue = [...targetSources];
-  const concurrency = 2;
-
-  async function worker(workerIdx) {
-    if (workerIdx > 0) await sleep(300 * workerIdx);
-    while (queue.length > 0) {
-      const src = queue.shift();
-      const result = await fetchSingleSource(src);
-      done++;
-      if (result.ok) {
-        succeededIds.add(src.id);
-        newlyCollected.push(...result.items);
-        diagLogs[src.id] = { name: src.name, ok: true, detail: `${result.proxy} (${result.items.length}件)` };
-      } else {
-        failedNow.push(src);
-        diagLogs[src.id] = { name: src.name, ok: false, detail: result.errors.join(' / ') };
-      }
-      document.getElementById('statusText').textContent = `取得中... (${done}/${targetSources.length}社)`;
-      renderDiag();
-      await sleep(280);
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, targetSources.length) }, (_, i) => worker(i)));
-
-  // 成功した媒体を入れ替え、失敗媒体はキャッシュ維持＋7日超えの古い記事を掃除
-  const keptOld = articles.filter(a => !succeededIds.has(a.sourceId));
-  const merged = purgeOldCache([...newlyCollected, ...keptOld]);
-
-  const seen = new Set();
-  articles = merged
-    .filter(a => {
-      if (seen.has(a.link)) return false;
-      seen.add(a.link);
-      return true;
-    })
-    .sort((a, b) => b.ts - a.ts);
-
-  saveJSON(STORAGE_KEYS.CACHE, articles.slice(0, 300));
-
-  lastFailedSources = failedNow;
-  const totalActive = sources.filter(s => s.enabled).length;
-  const totalOk = Object.values(diagLogs).filter(d => d.ok).length;
-  const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-
-  let msg = `${nowStr} 更新・${totalOk}/${totalActive}社成功`;
-  if (failedNow.length > 0) {
-    msg += `（失敗: ${failedNow.map(s => s.name).join(', ')}）`;
-    document.getElementById('retryFailedBtn').style.display = 'inline-block';
-  }
-  document.getElementById('statusText').textContent = msg;
-
-  renderDiag();
-  renderTabs();
-  renderList();
-  refreshBtn.classList.remove('spinning');
-  isFetching = false;
-}
-
-function refreshAll() {
-  fetchSources(sources.filter(s => s.enabled), false);
 }
 
 function renderDiag() {
   const panel = document.getElementById('diagPanel');
-  const rows = Object.values(diagLogs);
-  if (rows.length === 0) {
-    panel.innerHTML = 'まだ通信履歴がありません。';
+  const list = feedData.sources || [];
+  if (list.length === 0) {
+    panel.innerHTML = '収集ログがありません。';
     return;
   }
-  panel.innerHTML = rows.map(r => `
+  panel.innerHTML = list.map(s => `
     <div class="diag-row">
-      <span><strong>${escapeHTML(r.name)}</strong></span>
-      <span class="${r.ok ? 'diag-ok' : 'diag-ng'}">${r.ok ? 'OK' : 'NG'}: ${escapeHTML(r.detail)}</span>
+      <span><strong>${escapeHTML(s.name)}</strong></span>
+      <span class="${s.ok ? 'diag-ok' : 'diag-ng'}">${s.ok ? 'OK' : 'NG'}: ${escapeHTML(s.detail || '')}</span>
     </div>
   `).join('');
 }
@@ -929,51 +669,101 @@ function renderDiag() {
 document.getElementById('diagToggleBtn').addEventListener('click', () => {
   document.getElementById('diagPanel').classList.toggle('open');
 });
-document.getElementById('retryFailedBtn').addEventListener('click', () => {
-  if (lastFailedSources.length > 0) {
-    fetchSources(lastFailedSources, true);
+
+// カテゴリタブ描画
+function renderCatTabs() {
+  const el = document.getElementById('catTabs');
+  el.innerHTML = CATEGORIES.map(c => `
+    <button class="cat-tab ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">
+      ${c.label}
+    </button>
+  `).join('');
+
+  el.querySelectorAll('.cat-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.cat;
+      activeSub = 'ALL';
+      renderCatTabs();
+      renderSubTabs();
+      renderList();
+    });
+  });
+}
+
+// サブチップ（媒体 or 交通エリア）描画
+function renderSubTabs() {
+  const el = document.getElementById('subTabs');
+  const quickBar = document.getElementById('trafficQuickBar');
+
+  if (activeCat === 'traffic') {
+    quickBar.classList.add('open');
+    el.innerHTML = TRAFFIC_AREAS.map(area => `
+      <button class="chip ${activeSub === area ? 'active' : ''}" data-sub="${area}">
+        ${area === 'ALL' ? '全エリア' : area}
+      </button>
+    `).join('');
+  } else {
+    quickBar.classList.remove('open');
+    const visibleSources = (feedData.sources || []).filter(s => {
+      if (hiddenSources.has(s.id)) return false;
+      if (activeCat !== 'ALL' && s.category !== activeCat) return false;
+      return true;
+    });
+
+    if (visibleSources.length <= 1) {
+      el.innerHTML = '';
+      el.style.display = 'none';
+      return;
+    }
+    el.style.display = 'flex';
+    const chips = [
+      `<button class="chip ${activeSub === 'ALL' ? 'active' : ''}" data-sub="ALL">すべて</button>`
+    ];
+    visibleSources.forEach(s => {
+      chips.push(`
+        <button class="chip ${activeSub === s.id ? 'active' : ''}" data-sub="${escapeAttr(s.id)}">
+          <span class="dot" style="background:${s.color}"></span>${escapeHTML(s.name)}
+        </button>
+      `);
+    });
+    el.innerHTML = chips.join('');
   }
-});
 
-// タブ描画
-function renderTabs() {
-  const container = document.getElementById('tabs');
-  container.innerHTML = '';
-
-  const allBtn = document.createElement('button');
-  allBtn.className = 'tab' + (activeFilter === 'ALL' ? ' active' : '');
-  allBtn.textContent = 'すべて';
-  allBtn.onclick = () => { activeFilter = 'ALL'; renderTabs(); renderList(); };
-  container.appendChild(allBtn);
-
-  sources.filter(s => s.enabled).forEach(src => {
-    const btn = document.createElement('button');
-    btn.className = 'tab' + (activeFilter === src.id ? ' active' : '');
-    btn.innerHTML = `<span class="dot" style="background:${src.color}"></span>${escapeHTML(src.name)}`;
-    btn.onclick = () => { activeFilter = src.id; renderTabs(); renderList(); };
-    container.appendChild(btn);
+  el.style.display = 'flex';
+  el.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeSub = btn.dataset.sub;
+      renderSubTabs();
+      renderList();
+    });
   });
 }
 
 // 記事一覧描画
 function renderList() {
   const listEl = document.getElementById('newsList');
-  const enabledIds = new Set(sources.filter(s => s.enabled).map(s => s.id));
   const lowerNG = ngWords.map(w => w.toLowerCase()).filter(Boolean);
   const now = Date.now();
   const maxAgeMs = prefs.maxAgeHours > 0 ? prefs.maxAgeHours * 60 * 60 * 1000 : 0;
 
   let muted = 0;
   let expired = 0;
-  const filtered = articles.filter(a => {
-    if (!enabledIds.has(a.sourceId)) return false;
-    if (activeFilter !== 'ALL' && a.sourceId !== activeFilter) return false;
+
+  const filtered = (feedData.articles || []).filter(a => {
+    if (hiddenSources.has(a.sourceId)) return false;
+    if (activeCat !== 'ALL' && a.category !== activeCat) return false;
+    if (activeCat === 'traffic') {
+      if (activeSub !== 'ALL' && !(a.areas || []).includes(activeSub)) return false;
+    } else if (activeSub !== 'ALL' && a.sourceId !== activeSub) {
+      return false;
+    }
+
     if (maxAgeMs > 0 && a.ts > 0 && (now - a.ts) > maxAgeMs) {
       expired++;
       return false;
     }
     if (lowerNG.length > 0) {
-      const t = a.title.toLowerCase();
+      const t = (a.title || '').toLowerCase();
       if (lowerNG.some(ng => t.includes(ng))) {
         muted++;
         return false;
@@ -988,9 +778,12 @@ function renderList() {
   document.getElementById('infoBadge').textContent = parts.join(' / ');
 
   if (filtered.length === 0) {
-    const hintMsg = expired > 0
-      ? `${prefs.maxAgeHours}時間以内の記事がありません（設定から表示期間を広げると ${expired} 件表示できます）`
-      : '表示できる記事がありません。「↻ 更新」を押すか設定を確認してください。';
+    let hintMsg = '該当する記事がありません。';
+    if (expired > 0) {
+      hintMsg = `${prefs.maxAgeHours}時間以内の記事がありません（設定から表示期間を広げると ${expired} 件表示できます）`;
+    } else if (activeCat === 'traffic') {
+      hintMsg = '直近で大きな事故・通行止めニュースは出ていません（リアルタイム渋滞は上の公式リンクから確認できます）。';
+    }
     listEl.innerHTML = `<div class="empty">${hintMsg}</div>`;
     return;
   }
@@ -999,6 +792,9 @@ function renderList() {
     const isRead = readSet.has(a.link);
     const isNew = a.ts > 0 && (now - a.ts) < 2 * 60 * 60 * 1000;
     const timeLabel = formatRelativeTime(a.ts, now);
+    const areaBadges = (a.category === 'traffic' && Array.isArray(a.areas))
+      ? a.areas.slice(0, 2).map(ar => `<span class="area-tag">${escapeHTML(ar)}</span>`).join('')
+      : '';
     const thumbHTML = (prefs.showThumbs && a.thumb)
       ? `<div class="news-thumb-wrap"><img class="news-thumb" src="${escapeAttr(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'"></div>`
       : '';
@@ -1009,6 +805,7 @@ function renderList() {
           <div class="news-title">${escapeHTML(a.title)}</div>
           <div class="news-meta">
             <span class="badge" style="background:${a.sourceColor}">${escapeHTML(a.sourceName)}</span>
+            ${areaBadges}
             <span>${timeLabel}</span>
             ${isNew && !isRead ? '<span class="new-tag">NEW</span>' : ''}
           </div>
@@ -1022,7 +819,7 @@ function renderList() {
     el.addEventListener('click', () => {
       const link = el.getAttribute('data-link');
       readSet.add(link);
-      const arr = Array.from(readSet).slice(-500);
+      const arr = Array.from(readSet).slice(-800);
       readSet = new Set(arr);
       saveJSON(STORAGE_KEYS.READ, arr);
       el.classList.add('is-read');
@@ -1058,10 +855,40 @@ const showThumbToggle = document.getElementById('showThumbToggle');
 document.getElementById('settingsBtn').addEventListener('click', () => {
   maxAgeSelect.value = String(prefs.maxAgeHours);
   showThumbToggle.checked = !!prefs.showThumbs;
-  renderSourceManager();
   document.getElementById('ngWordsInput').value = ngWords.join(', ');
+  renderSourceToggles();
   modalBackdrop.classList.add('open');
 });
+
+function renderSourceToggles() {
+  const grid = document.getElementById('sourceGrid');
+  const list = feedData.sources || [];
+  if (list.length === 0) {
+    grid.innerHTML = '<div class="hint">news.json 読込後に媒体一覧が表示されます。</div>';
+    return;
+  }
+  grid.innerHTML = list.map(s => `
+    <label class="source-toggle">
+      <span class="source-toggle-label">
+        <span class="dot" style="background:${s.color}"></span>
+        <span>${escapeHTML(s.name)}</span>
+      </span>
+      <input type="checkbox" class="switch" data-sid="${escapeAttr(s.id)}" ${hiddenSources.has(s.id) ? '' : 'checked'}>
+    </label>
+  `).join('');
+
+  grid.querySelectorAll('.switch').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const sid = e.target.dataset.sid;
+      if (e.target.checked) hiddenSources.delete(sid);
+      else hiddenSources.add(sid);
+      saveJSON(STORAGE_KEYS.HIDDEN_SOURCES, Array.from(hiddenSources));
+      if (activeSub === sid && hiddenSources.has(sid)) activeSub = 'ALL';
+      renderSubTabs();
+      renderList();
+    });
+  });
+}
 
 maxAgeSelect.addEventListener('change', () => {
   prefs.maxAgeHours = Number(maxAgeSelect.value);
@@ -1080,7 +907,7 @@ function closeModal() {
   ngWords = rawNG.split(/[,、\n]/).map(s => s.trim()).filter(Boolean);
   saveJSON(STORAGE_KEYS.NG, ngWords);
   modalBackdrop.classList.remove('open');
-  renderTabs();
+  renderSubTabs();
   renderList();
 }
 document.getElementById('closeModalBtn').addEventListener('click', closeModal);
@@ -1088,103 +915,20 @@ modalBackdrop.addEventListener('click', e => {
   if (e.target === modalBackdrop) closeModal();
 });
 
-function renderSourceManager() {
-  const container = document.getElementById('sourceList');
-  container.innerHTML = sources.map((src, idx) => `
-    <div class="source-row">
-      <div class="source-info">
-        <span class="dot" style="background:${src.color};width:12px;height:12px;flex-shrink:0;"></span>
-        <div style="min-width:0;">
-          <div class="source-name">${escapeHTML(src.name)}</div>
-          <div class="source-sub">${escapeHTML(src.url)}</div>
-        </div>
-      </div>
-      <div class="source-controls">
-        <input type="checkbox" class="switch" ${src.enabled ? 'checked' : ''} data-idx="${idx}">
-        <button class="del-btn" data-del="${idx}">削除</button>
-      </div>
-    </div>
-  `).join('');
-
-  container.querySelectorAll('.switch').forEach(cb => {
-    cb.addEventListener('change', e => {
-      const i = Number(e.target.dataset.idx);
-      sources[i].enabled = e.target.checked;
-      saveJSON(STORAGE_KEYS.SOURCES, sources);
-    });
-  });
-
-  container.querySelectorAll('.del-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      const i = Number(e.target.dataset.del);
-      if (activeFilter === sources[i].id) activeFilter = 'ALL';
-      sources.splice(i, 1);
-      saveJSON(STORAGE_KEYS.SOURCES, sources);
-      renderSourceManager();
-    });
-  });
-}
-
-// 媒体・テーマ追加（URL / ドメイン / キーワード自動判定）
-document.getElementById('addSourceBtn').addEventListener('click', () => {
-  const name = document.getElementById('addName').value.trim();
-  const target = document.getElementById('addTarget').value.trim();
-  const color = document.getElementById('addColor').value;
-  if (!name || !target) {
-    alert('表示名とドメイン（またはキーワード・RSS URL）を入力してください。');
-    return;
-  }
-
-  let url = target;
-  if (!/^https?:\/\//i.test(target)) {
-    const cleaned = target.replace(/^www\./i, '').replace(/\/.*$/, '');
-    if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(cleaned)) {
-      // ドメイン指定
-      url = makeGoogleNewsUrl(`site:${cleaned}`);
-    } else {
-      // キーワード特化指定（例：「茨城県」「つくば市」など）
-      url = makeGoogleNewsUrl(target);
-    }
-  }
-
-  const newSrc = {
-    id: 'src_' + Date.now(),
-    name,
-    url,
-    color,
-    enabled: true
-  };
-  sources.push(newSrc);
-  saveJSON(STORAGE_KEYS.SOURCES, sources);
-  document.getElementById('addName').value = '';
-  document.getElementById('addTarget').value = '';
-  renderSourceManager();
-  fetchSources([newSrc], true);
-});
-
-// 既読リセット・初期化
 document.getElementById('clearReadBtn').addEventListener('click', () => {
   readSet.clear();
   saveJSON(STORAGE_KEYS.READ, []);
   renderList();
   alert('既読履歴をリセットしました。');
 });
-document.getElementById('resetAllBtn').addEventListener('click', () => {
-  if (!confirm('登録した媒体を初期プリセットに戻しますか？')) return;
-  sources = structuredClone(DEFAULT_SOURCES);
-  activeFilter = 'ALL';
-  saveJSON(STORAGE_KEYS.SOURCES, sources);
-  renderSourceManager();
-  refreshAll();
-});
 
-document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+document.getElementById('refreshBtn').addEventListener('click', loadFeed);
 
 // 初期化
 initTheme();
-renderTabs();
-renderList();
-refreshAll();
+initActionsLink();
+renderCatTabs();
+loadFeed();
 </script>
 </body>
 </html>
