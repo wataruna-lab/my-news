@@ -25,19 +25,54 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 
 JST = timezone(timedelta(hours=9))
 
-# Googleニュースへの同時アクセス過多（HTTP 429/503）を防ぐためのロック＆間隔制御
+# Googleニュースへの同時アクセス過多を防ぐためのロック＆間隔制御
 _gnews_lock = threading.Lock()
 _last_gnews_ts = 0.0
 
-# 交通記事のエリア自動タグ付け定義
+# 交通ニュース：タイトルに必須の交通・道路・鉄道キーワード
+TRAFFIC_KEYWORDS_RE = re.compile(
+    r"(通行止|渋滞|車線規制|通行規制|交通規制|タイヤ規制|チェーン規制|速度規制|片側交互|"
+    r"追突|衝突|横転|玉突き|逆走|車両火災|故障車|立往生|立ち往生|"
+    r"交通事故|死亡事故|人身事故|物損事故|接触事故|自損事故|事故復旧|事故|"
+    r"運転見合わせ|運転再開|運休|遅延|踏切|路面凍結|冠水|緊急工事|"
+    r"(?:IC|JCT|PA|SA|スマートIC))"
+)
+
+# 交通ニュース：明らかに道路交通とは無関係なノイズ除外ワード
+TRAFFIC_NOISE_RE = re.compile(
+    r"(水戸泉|水戸黄門|笠間淳|ホーリーホック|アントラーズ|ロボッツ|"
+    r"【画像】|インタビュー|キャラソン|夫婦ショット|熱愛|結婚|離婚|公開|"
+    r"自転車盗|防犯情報|空き巣|万引き|特殊詐欺|オレオレ詐欺|不審者|"
+    r"医療事故|原発事故|原子力|放送事故|墜落|火災保険)"
+)
+
+# 交通ニュース：対象外の他県・遠方キーワード（茨城の地名が同時に含まれない場合は除外）
+OUT_OF_AREA_RE = re.compile(
+    r"(九州道|東名|新東名|名神|新名神|中央道|関越道|山陽道|中国道|阪神高速|首都高|"
+    r"東京都|青梅|八王子|埼玉県|埼玉で|神奈川県|千葉県|福島県|宮城県|栃木県|群馬県|"
+    r"いわき|楢葉|富岡町|山元町|仙台|南相馬|相馬|浪江|広野|大熊|双葉|"
+    r"福岡|筑紫野|大阪|京都|愛知|名古屋|北海道|沖縄)"
+)
+
+# 交通ニュース：対象エリア判定ルール（人名誤爆を防ぐ正規表現）
 TRAFFIC_AREA_RULES = [
-    ("土浦", ["土浦", "かすみがうら", "石岡", "阿見"]),
-    ("水戸", ["水戸", "ひたちなか", "茨城町", "那珂"]),
-    ("つくば", ["つくば", "筑波", "牛久", "龍ケ崎"]),
-    ("笠間", ["笠間", "友部", "岩間", "桜川"]),
-    ("城里", ["城里", "常北", "桂", "七会", "御前山"]),
-    ("高速・国道", ["常磐道", "北関東道", "圏央道", "国道6号", "国道50号", "国道123号", "国道355号", "高速"]),
+    ("土浦", re.compile(r"(土浦|桜土浦|かすみがうら|千代田石岡|石岡|阿見|荒川沖|神立)")),
+    ("水戸", re.compile(r"(水戸市|水戸IC|水戸北|水戸南|水戸駅|水戸線|水戸街道|水戸バイパス|ひたちなか|茨城町|那珂|内原|赤塚|水戸(?!(?:泉|黄門|ホーリー|徳川|藩|学)))")),
+    ("つくば", re.compile(r"(つくば|筑波|谷田部|牛久|研究学園|みどりの)")),
+    ("笠間", re.compile(r"(笠間市|笠間西|笠間東|笠間PA|笠間駅|笠間街道|友部|岩間|桜川|笠間(?!(?:淳|さん|氏|選手|監督|焼)))")),
+    ("城里", re.compile(r"(城里|常北|七会|御前山|国道123号|123号)")),
 ]
+
+# 高速・主要国道（茨城区間チェック用）
+TRAFFIC_HIGHWAY_RE = re.compile(
+    r"(常磐道|北関東道|圏央道|国道6号|国道50号|国道123号|国道125号|国道354号|国道355号|国道408号|常磐線|つくばエクスプレス)"
+)
+
+# 茨城県の高速・広域確認用キーワード
+IBARAKI_SCOPE_RE = re.compile(
+    r"(茨城|土浦|水戸|つくば|筑波|笠間|城里|友部|石岡|かすみがうら|阿見|岩間|桜川|"
+    r"ひたちなか|那珂|谷田部|牛久|守谷|谷和原|稲敷|日立|東海|大洗|鉾田|鹿嶋|取手|龍ケ崎|古河|結城|常総)"
+)
 
 
 def wait_if_google_news(url: str):
@@ -69,7 +104,6 @@ def fetch_url(url: str, timeout: int = 14, retries: int = 2) -> bytes:
                 return res.read()
         except urllib.error.HTTPError as e:
             last_err = e
-            # 429 / 5xx のみリトライ
             if e.code in (429, 500, 502, 503, 504) and attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
                 continue
@@ -89,9 +123,15 @@ def local_name(tag: str) -> str:
 
 def clean_title(raw: str) -> str:
     text = html.unescape(raw or "")
-    # GoogleニュースRSS末尾の「 - 〇〇新聞」などを除去
-    text = re.sub(r"\s+-\s+[^-]+$", "", text)
     text = re.sub(r"\s+", " ", text).strip()
+    # 先頭が「- 茨城新聞」のようにタイトル欠落しているケースを空文字へ
+    if re.match(r"^[-–—|｜]\s*", text):
+        return ""
+    # GoogleニュースRSS末尾の「 - 〇〇新聞」などを除去
+    text = re.sub(r"\s+[-–—]\s+[^-–—]+$", "", text).strip()
+    # 極端に短い（壊れた）タイトルは除外
+    if len(text) < 5:
+        return ""
     return text
 
 
@@ -99,7 +139,6 @@ def parse_timestamp(raw: str) -> int:
     if not raw:
         return 0
     raw = raw.strip()
-    # RFC 2822 (pubDate)
     try:
         dt = email.utils.parsedate_to_datetime(raw)
         if dt.tzinfo is None:
@@ -107,7 +146,6 @@ def parse_timestamp(raw: str) -> int:
         return int(dt.timestamp() * 1000)
     except Exception:
         pass
-    # ISO 8601 (dc:date / published / updated)
     try:
         iso = raw.replace("Z", "+00:00")
         dt = datetime.fromisoformat(iso)
@@ -164,7 +202,7 @@ def extract_thumb_from_node(node: ET.Element) -> str:
 
 
 def fetch_og_image(article_url: str) -> str:
-    """公式RSS記事のHTML先頭から og:image を軽量抽出（GoogleニュースURLは対象外）"""
+    """公式RSS記事のHTML先頭から og:image を軽量抽出"""
     if not article_url or "news.google.com" in article_url:
         return ""
     try:
@@ -190,12 +228,40 @@ def fetch_og_image(article_url: str) -> str:
     return ""
 
 
-def detect_traffic_areas(title: str) -> list:
-    tags = []
-    for label, keywords in TRAFFIC_AREA_RULES:
-        if any(kw in title for kw in keywords):
-            tags.append(label)
-    return tags if tags else ["その他茨城"]
+def filter_and_tag_traffic(title: str) -> list:
+    """
+    交通ニュースの厳格判定＆エリアタグ付け。
+    茨城・対象地域の交通記事でない場合は空リスト [] を返して除外する。
+    """
+    # 1. ノイズ除外（芸能・人名・防犯など）
+    if TRAFFIC_NOISE_RE.search(title):
+        return []
+
+    # 2. タイトル自体に交通・事故・規制キーワードが必須
+    if not TRAFFIC_KEYWORDS_RE.search(title):
+        return []
+
+    # 3. 対象5エリアのマッチング
+    area_tags = []
+    for label, pattern in TRAFFIC_AREA_RULES:
+        if pattern.search(title):
+            area_tags.append(label)
+
+    has_ibaraki = bool(area_tags) or bool(IBARAKI_SCOPE_RE.search(title))
+
+    # 4. 他県・遠方のみのニュースを除外（例：東京都の圏央道、福島・宮城の常磐道、九州道）
+    if OUT_OF_AREA_RE.search(title) and not has_ibaraki:
+        return []
+
+    # 5. 茨城に関する地名が一切タイトルに無い記事は除外
+    if not has_ibaraki:
+        return []
+
+    # 6. 高速・主要国道タグの付与
+    if TRAFFIC_HIGHWAY_RE.search(title):
+        area_tags.append("高速・国道")
+
+    return area_tags if area_tags else ["茨城"]
 
 
 def parse_feed(xml_bytes: bytes, source: dict) -> list:
@@ -210,10 +276,9 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
         is_atom = True
 
     limit = int(source.get("limit", 20))
+    category = source.get("category", "domestic")
     items = []
 
-    # 全ノードをパースしてから新着順に並べ替えて上位 limit 件を抽出
-    # （GoogleニュースRSSが「関連度順」で返すため、古い人気記事で新着が埋もれるのを防止）
     for node in nodes:
         title_raw = ""
         link = ""
@@ -236,6 +301,13 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
         if not title or not link:
             continue
 
+        # 交通カテゴリはタイトル厳格フィルターを通過したものだけ採用
+        areas = None
+        if category == "traffic":
+            areas = filter_and_tag_traffic(title)
+            if not areas:
+                continue
+
         ts = parse_timestamp(date_raw)
         thumb = extract_thumb_from_node(node)
 
@@ -247,10 +319,10 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
             "sourceId": source["id"],
             "sourceName": source["name"],
             "sourceColor": source["color"],
-            "category": source.get("category", "domestic"),
+            "category": category,
         }
-        if item["category"] == "traffic":
-            item["areas"] = detect_traffic_areas(title)
+        if areas is not None:
+            item["areas"] = areas
         items.append(item)
 
     items.sort(key=lambda x: x["ts"], reverse=True)
@@ -363,7 +435,20 @@ def main():
         and (not a.get("ts") or a["ts"] >= cutoff_ms)
     ]
 
-    merged = [a for a in (new_articles + kept_old) if not a.get("ts") or a["ts"] >= cutoff_ms]
+    # 既存キャッシュに残っていた壊れたタイトル・交通ノイズも一掃
+    cleaned_old = []
+    for a in kept_old:
+        t = clean_title(a.get("title", ""))
+        if not t:
+            continue
+        if a.get("category") == "traffic":
+            areas = filter_and_tag_traffic(t)
+            if not areas:
+                continue
+            a["areas"] = areas
+        cleaned_old.append(a)
+
+    merged = [a for a in (new_articles + cleaned_old) if not a.get("ts") or a["ts"] >= cutoff_ms]
 
     seen = set()
     deduped = []
