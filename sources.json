@@ -92,8 +92,8 @@
     "name": "茨城新聞",
     "category": "ibaraki",
     "color": "#00897b",
-    "url": "https://news.google.com/rss/search?q=%28%22%E8%8C%A8%E5%9F%8E%E6%96%B0%E8%81%9E%E3%82%AF%E3%83%AD%E3%82%B9%E3%82%A2%E3%82%A4%22%20OR%20%22%E8%8C%A8%E5%9F%8E%E6%96%B0%E8%81%9E%22%29%20-site%3Aibarakinews.jp%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
-    "fallback_url": "https://news.google.com/rss/search?q=site%3A47news.jp%20%E8%8C%A8%E5%9F%8E%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site%3Anews.yahoo.co.jp%20%22%E8%8C%A8%E5%9F%8E%E6%96%B0%E8%81%9E%E3%82%AF%E3%83%AD%E3%82%B9%E3%82%A2%E3%82%A4%22%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://bsky.app/profile/ibarakinews.jp/rss",
     "limit": 20
   },
   {
@@ -101,7 +101,8 @@
     "name": "茨城全般",
     "category": "ibaraki",
     "color": "#43a047",
-    "url": "https://news.google.com/rss/search?q=%28%E8%8C%A8%E5%9F%8E%E7%9C%8C%20OR%20%E6%B0%B4%E6%88%B8%E5%B8%82%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%E5%B8%82%20OR%20%E5%9C%9F%E6%B5%A6%E5%B8%82%20OR%20%E7%AC%A0%E9%96%93%E5%B8%82%20OR%20%E5%9F%8E%E9%87%8C%E7%94%BA%29%20-site%3Aibarakinews.jp%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=%28%E8%8C%A8%E5%9F%8E%E7%9C%8C%20OR%20%E6%B0%B4%E6%88%B8%E5%B8%82%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%E5%B8%82%20OR%20%E5%9C%9F%E6%B5%A6%E5%B8%82%20OR%20%E7%AC%A0%E9%96%93%E5%B8%82%20OR%20%E5%9F%8E%E9%87%8C%E7%94%BA%29%20-site%3Aibarakinews.jp%20-site%3Aiwate-np.co.jp%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "require_ibaraki_title": true,
     "limit": 20
   },
   {
@@ -109,7 +110,15 @@
     "name": "気象協会",
     "category": "weather",
     "color": "#0288d1",
-    "url": "https://news.google.com/rss/search?q=site%3Atenki.jp%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E9%96%A2%E6%9D%B1%29%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=site%3Atenki.jp%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E9%96%A2%E6%9D%B1%20OR%20%E5%9C%9F%E6%B5%A6%20OR%20%E3%81%8B%E3%81%99%E3%81%BF%E3%81%8C%E3%81%86%E3%82%89%20OR%20%E6%B0%B4%E6%88%B8%20OR%20%E7%AC%A0%E9%96%93%20OR%20%E5%9F%8E%E9%87%8C%29%20-%22%E9%81%8E%E5%8E%BB%E3%81%AE%E3%82%A2%E3%83%A1%E3%83%80%E3%82%B9%E5%AE%9F%E6%B3%81%22%20-%22%E9%81%8E%E5%8E%BB%E3%81%AE%E9%9B%A8%E9%9B%B2%E3%83%AC%E3%83%BC%E3%83%80%E3%83%BC%22%20-%22%E6%9C%80%E6%96%B0%E3%81%AE%E9%9C%87%E5%BA%A6%E3%83%BB%E9%9C%87%E6%BA%90%22%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=site%3Atenki.jp/forecaster%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E9%96%A2%E6%9D%B1%29%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "weather_areas": [
+      "土浦",
+      "かすみがうら",
+      "水戸",
+      "笠間",
+      "城里"
+    ],
     "limit": 15
   },
   {
@@ -118,6 +127,13 @@
     "category": "weather",
     "color": "#00acc1",
     "url": "https://news.google.com/rss/search?q=site%3Aweathernews.jp%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E9%96%A2%E6%9D%B1%29%20when%3A3d&hl=ja&gl=JP&ceid=JP:ja",
+    "weather_areas": [
+      "土浦",
+      "かすみがうら",
+      "水戸",
+      "笠間",
+      "城里"
+    ],
     "limit": 15
   },
   {
@@ -125,8 +141,8 @@
     "name": "茨城交通",
     "category": "traffic",
     "color": "#f57c00",
-    "url": "https://news.google.com/rss/search?q=%28%E8%8C%A8%E5%9F%8E%20OR%20%E5%9C%9F%E6%B5%A6%20OR%20%E6%B0%B4%E6%88%B8%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%20OR%20%E7%AC%A0%E9%96%93%20OR%20%E5%9F%8E%E9%87%8C%20OR%20%E5%8F%8B%E9%83%A8%20OR%20%E7%9F%B3%E5%B2%A1%20OR%20%E3%81%8B%E3%81%99%E3%81%BF%E3%81%8C%E3%81%86%E3%82%89%20OR%20%E9%98%BF%E8%A6%8B%20OR%20%E5%B2%A9%E9%96%93%20OR%20%E6%A1%9C%E5%9C%9F%E6%B5%A6%20OR%20%E8%B0%B7%E7%94%B0%E9%83%A8%20OR%20%E8%8C%A8%E5%9F%8E%E7%94%BA%20OR%20%E3%81%B2%E3%81%9F%E3%81%A1%E3%81%AA%E3%81%8B%20OR%20%E5%AE%88%E8%B0%B7%20OR%20%E8%B0%B7%E5%92%8C%E5%8E%9F%29%20%28%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81%20OR%20%E9%80%9A%E8%A1%8C%E6%AD%A2%20OR%20%E6%B8%8B%E6%BB%9E%20OR%20%E8%BB%8A%E7%B7%9A%E8%A6%8F%E5%88%B6%20OR%20%E4%BA%A4%E9%80%9A%E8%A6%8F%E5%88%B6%20OR%20%E8%BF%BD%E7%AA%81%20OR%20%E8%A1%9D%E7%AA%81%20OR%20%E6%A8%AA%E8%BB%A2%20OR%20%E4%BA%A4%E9%80%9A%E4%BA%8B%E6%95%85%20OR%20%E6%95%85%E9%9A%9C%E8%BB%8A%20OR%20%E9%81%8B%E8%BB%A2%E8%A6%8B%E5%90%88%E3%82%8F%E3%81%9B%20OR%20%E9%81%8B%E4%BC%91%20OR%20%E8%B8%8F%E5%88%87%29%20-%E6%B0%B4%E6%88%B8%E6%B3%89%20-%E7%AC%A0%E9%96%93%E6%B7%B3%20-%E3%83%9B%E3%83%BC%E3%83%AA%E3%83%BC%E3%83%9B%E3%83%83%E3%82%AF%20-%E8%87%AA%E8%BB%A2%E8%BB%8A%E7%9B%97%20-site%3Aibarakinews.jp%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
-    "fallback_url": "https://news.google.com/rss/search?q=%28%E5%B8%B8%E7%A3%90%E9%81%93%20OR%20%E5%8C%97%E9%96%A2%E6%9D%B1%E9%81%93%20OR%20%E5%9C%8F%E5%A4%AE%E9%81%93%20OR%20%E5%9B%BD%E9%81%936%E5%8F%B7%20OR%20%E5%9B%BD%E9%81%9350%E5%8F%B7%20OR%20%E5%9B%BD%E9%81%93123%E5%8F%B7%29%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E5%9C%9F%E6%B5%A6%20OR%20%E6%B0%B4%E6%88%B8%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%20OR%20%E7%AC%A0%E9%96%93%20OR%20%E5%9F%8E%E9%87%8C%20OR%20%E5%8F%8B%E9%83%A8%20OR%20%E7%9F%B3%E5%B2%A1%29%20%28%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81%20OR%20%E6%B8%8B%E6%BB%9E%20OR%20%E4%BA%8B%E6%95%85%20OR%20%E8%A6%8F%E5%88%B6%29%20-site%3Aibarakinews.jp%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
+    "url": "https://news.google.com/rss/search?q=%28%E8%8C%A8%E5%9F%8E%20OR%20%E5%9C%9F%E6%B5%A6%20OR%20%E6%B0%B4%E6%88%B8%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%20OR%20%E7%AC%A0%E9%96%93%20OR%20%E5%9F%8E%E9%87%8C%20OR%20%E5%8F%8B%E9%83%A8%20OR%20%E7%9F%B3%E5%B2%A1%20OR%20%E3%81%8B%E3%81%99%E3%81%BF%E3%81%8C%E3%81%86%E3%82%89%20OR%20%E9%98%BF%E8%A6%8B%20OR%20%E5%B2%A9%E9%96%93%20OR%20%E6%A1%9C%E5%9C%9F%E6%B5%A6%20OR%20%E8%B0%B7%E7%94%B0%E9%83%A8%20OR%20%E8%8C%A8%E5%9F%8E%E7%94%BA%20OR%20%E3%81%B2%E3%81%9F%E3%81%A1%E3%81%AA%E3%81%8B%20OR%20%E5%AE%88%E8%B0%B7%20OR%20%E8%B0%B7%E5%92%8C%E5%8E%9F%29%20%28%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81%20OR%20%E9%80%9A%E8%A1%8C%E6%AD%A2%20OR%20%E6%B8%8B%E6%BB%9E%20OR%20%E8%BB%8A%E7%B7%9A%E8%A6%8F%E5%88%B6%20OR%20%E4%BA%A4%E9%80%9A%E8%A6%8F%E5%88%B6%20OR%20%E8%BF%BD%E7%AA%81%20OR%20%E8%A1%9D%E7%AA%81%20OR%20%E6%A8%AA%E8%BB%A2%20OR%20%E4%BA%A4%E9%80%9A%E4%BA%8B%E6%95%85%20OR%20%E6%95%85%E9%9A%9C%E8%BB%8A%20OR%20%E9%81%8B%E8%BB%A2%E8%A6%8B%E5%90%88%E3%82%8F%E3%81%9B%20OR%20%E9%81%8B%E4%BC%91%20OR%20%E8%B8%8F%E5%88%87%29%20-%E6%B0%B4%E6%88%B8%E6%B3%89%20-%E7%AC%A0%E9%96%93%E6%B7%B3%20-%E3%83%9B%E3%83%BC%E3%83%AA%E3%83%BC%E3%83%9B%E3%83%83%E3%82%AF%20-%E8%87%AA%E8%BB%A2%E8%BB%8A%E7%9B%97%20-site%3Aibarakinews.jp%20-site%3Aiwate-np.co.jp%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
+    "fallback_url": "https://news.google.com/rss/search?q=%28%E5%B8%B8%E7%A3%90%E9%81%93%20OR%20%E5%8C%97%E9%96%A2%E6%9D%B1%E9%81%93%20OR%20%E5%9C%8F%E5%A4%AE%E9%81%93%20OR%20%E5%9B%BD%E9%81%936%E5%8F%B7%20OR%20%E5%9B%BD%E9%81%9350%E5%8F%B7%20OR%20%E5%9B%BD%E9%81%93123%E5%8F%B7%29%20%28%E8%8C%A8%E5%9F%8E%20OR%20%E5%9C%9F%E6%B5%A6%20OR%20%E6%B0%B4%E6%88%B8%20OR%20%E3%81%A4%E3%81%8F%E3%81%B0%20OR%20%E7%AC%A0%E9%96%93%20OR%20%E5%9F%8E%E9%87%8C%20OR%20%E5%8F%8B%E9%83%A8%20OR%20%E7%9F%B3%E5%B2%A1%29%20%28%E9%80%9A%E8%A1%8C%E6%AD%A2%E3%82%81%20OR%20%E6%B8%8B%E6%BB%9E%20OR%20%E4%BA%8B%E6%95%85%20OR%20%E8%A6%8F%E5%88%B6%29%20-site%3Aibarakinews.jp%20-site%3Aiwate-np.co.jp%20when%3A7d&hl=ja&gl=JP&ceid=JP:ja",
     "limit": 20
   }
 ]

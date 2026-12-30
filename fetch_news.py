@@ -25,9 +25,30 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 
 JST = timezone(timedelta(hours=9))
 
-# Googleニュースへの同時アクセス過多を防ぐためのロック＆間隔制御
 _gnews_lock = threading.Lock()
 _last_gnews_ts = 0.0
+
+# 茨城県内の地名・関連ワード（茨城全般のフッター誤爆防止用）
+IBARAKI_SCOPE_RE = re.compile(
+    r"(茨城|土浦|水戸|つくば|筑波|笠間|城里|友部|石岡|かすみがうら|阿見|岩間|桜川|"
+    r"ひたちなか|那珂|谷田部|牛久|守谷|谷和原|稲敷|日立|常陸|東海村|大洗|鉾田|鹿嶋|鹿島|"
+    r"取手|龍ケ崎|竜ケ崎|古河|結城|常総|坂東|下妻|筑西|小美玉|行方|潮来|神栖|高萩|北茨城|"
+    r"大子|美浦|河内|八千代|五霞|境町|利根町|霞ケ浦|霞ヶ浦|袋田|偕楽園|常磐線|常磐道|北関東道)"
+)
+
+# 地震フィルター用：関東エリア判定
+KANTO_AREA_RE = re.compile(
+    r"(関東|茨城|栃木|群馬|埼玉|千葉|東京|神奈川|首都圏|首都直下|東京湾|相模湾|"
+    r"房総|九十九里|犬吠埼|鹿島灘|伊豆諸島|小笠原|"
+    r"土浦|かすみがうら|水戸|笠間|城里|つくば|鹿嶋|日立|宇都宮|前橋|高崎|さいたま|横浜|川崎|銚子|館山|小田原|箱根)"
+)
+
+# 気象：アメダス・レーダー・固定トップページ判定
+WEATHER_STATION_RE = re.compile(r"(アメダス|雨雲レーダー|気象レーダー|レーダー)")
+WEATHER_STATIC_PAGE_RE = re.compile(
+    r"(地震情報・速報|最新の震度・震源|過去のアメダス実況|過去の雨雲レーダー|過去の気象データ)"
+)
+DEFAULT_WEATHER_AREAS = ["土浦", "かすみがうら", "水戸", "笠間", "城里"]
 
 # 交通ニュース：タイトルに必須の交通・道路・鉄道キーワード
 TRAFFIC_KEYWORDS_RE = re.compile(
@@ -38,7 +59,7 @@ TRAFFIC_KEYWORDS_RE = re.compile(
     r"(?:IC|JCT|PA|SA|スマートIC))"
 )
 
-# 交通ニュース：明らかに道路交通とは無関係なノイズ除外ワード
+# 交通ニュース：無関係なノイズ除外ワード
 TRAFFIC_NOISE_RE = re.compile(
     r"(水戸泉|水戸黄門|笠間淳|ホーリーホック|アントラーズ|ロボッツ|"
     r"【画像】|インタビュー|キャラソン|夫婦ショット|熱愛|結婚|離婚|公開|"
@@ -46,15 +67,15 @@ TRAFFIC_NOISE_RE = re.compile(
     r"医療事故|原発事故|原子力|放送事故|墜落|火災保険)"
 )
 
-# 交通ニュース：対象外の他県・遠方キーワード（茨城の地名が同時に含まれない場合は除外）
+# 交通ニュース：対象外の他県・遠方キーワード
 OUT_OF_AREA_RE = re.compile(
     r"(九州道|東名|新東名|名神|新名神|中央道|関越道|山陽道|中国道|阪神高速|首都高|"
     r"東京都|青梅|八王子|埼玉県|埼玉で|神奈川県|千葉県|福島県|宮城県|栃木県|群馬県|"
-    r"いわき|楢葉|富岡町|山元町|仙台|南相馬|相馬|浪江|広野|大熊|双葉|"
+    r"岩手|山形|秋田|青森|いわき|楢葉|富岡町|山元町|仙台|南相馬|相馬|浪江|広野|大熊|双葉|"
     r"福岡|筑紫野|大阪|京都|愛知|名古屋|北海道|沖縄)"
 )
 
-# 交通ニュース：対象エリア判定ルール（人名誤爆を防ぐ正規表現）
+# 交通ニュース：対象エリア判定ルール
 TRAFFIC_AREA_RULES = [
     ("土浦", re.compile(r"(土浦|桜土浦|かすみがうら|千代田石岡|石岡|阿見|荒川沖|神立)")),
     ("水戸", re.compile(r"(水戸市|水戸IC|水戸北|水戸南|水戸駅|水戸線|水戸街道|水戸バイパス|ひたちなか|茨城町|那珂|内原|赤塚|水戸(?!(?:泉|黄門|ホーリー|徳川|藩|学)))")),
@@ -63,16 +84,11 @@ TRAFFIC_AREA_RULES = [
     ("城里", re.compile(r"(城里|常北|七会|御前山|国道123号|123号)")),
 ]
 
-# 高速・主要国道（茨城区間チェック用）
 TRAFFIC_HIGHWAY_RE = re.compile(
     r"(常磐道|北関東道|圏央道|国道6号|国道50号|国道123号|国道125号|国道354号|国道355号|国道408号|常磐線|つくばエクスプレス)"
 )
 
-# 茨城県の高速・広域確認用キーワード
-IBARAKI_SCOPE_RE = re.compile(
-    r"(茨城|土浦|水戸|つくば|筑波|笠間|城里|友部|石岡|かすみがうら|阿見|岩間|桜川|"
-    r"ひたちなか|那珂|谷田部|牛久|守谷|谷和原|稲敷|日立|東海|大洗|鉾田|鹿嶋|取手|龍ケ崎|古河|結城|常総)"
-)
+FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
 
 
 def wait_if_google_news(url: str):
@@ -123,13 +139,15 @@ def local_name(tag: str) -> str:
 
 def clean_title(raw: str) -> str:
     text = html.unescape(raw or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"https?://\S+", "", text)
     text = re.sub(r"\s+", " ", text).strip()
-    # 先頭が「- 茨城新聞」のようにタイトル欠落しているケースを空文字へ
     if re.match(r"^[-–—|｜]\s*", text):
         return ""
-    # GoogleニュースRSS末尾の「 - 〇〇新聞」などを除去
     text = re.sub(r"\s+[-–—]\s+[^-–—]+$", "", text).strip()
-    # 極端に短い（壊れた）タイトルは除外
+    text = re.sub(r"[（(]茨城新聞クロスアイ[）)]$", "", text).strip()
+    if len(text) > 120:
+        text = text[:117] + "..."
     if len(text) < 5:
         return ""
     return text
@@ -202,7 +220,6 @@ def extract_thumb_from_node(node: ET.Element) -> str:
 
 
 def fetch_og_image(article_url: str) -> str:
-    """公式RSS記事のHTML先頭から og:image を軽量抽出"""
     if not article_url or "news.google.com" in article_url:
         return ""
     try:
@@ -228,20 +245,59 @@ def fetch_og_image(article_url: str) -> str:
     return ""
 
 
+def should_drop_earthquake(title: str) -> bool:
+    """
+    地震フィルター（全媒体共通）:
+    - 固定ポータルページ（地震情報・速報 / 最新の震度・震源）は除外
+    - 関東の地震は震度に関係なく残す
+    - 関東以外の地震は、震度4以上（または津波警報・注意報）のみ残し、震度3以下は全カット
+    """
+    if "地震" not in title and "震度" not in title:
+        return False
+
+    if WEATHER_STATIC_PAGE_RE.search(title):
+        return True
+
+    # 関東エリアなら震度に関係なく残す
+    if KANTO_AREA_RE.search(title):
+        return False
+
+    norm = title.translate(FULLWIDTH_DIGITS)
+
+    # 震度4以上、または津波警報・注意報なら全国残す
+    if re.search(r"震度\s*[4-7]", norm) or re.search(r"(?:大津波警報|津波警報|津波注意報)", norm):
+        return False
+
+    # 震度1〜3の関東外地震は全カット
+    if re.search(r"震度\s*[1-3]", norm):
+        return True
+
+    return False
+
+
+def should_drop_weather(title: str, allowed_areas: list) -> bool:
+    """
+    気象フィルター（気象協会・ウェザーニュース向け）:
+    - 固定トップページ・広域過去実況（過去のアメダス実況・過去の雨雲レーダー）を除外
+    - アメダス／レーダー系は指定5エリア（土浦・かすみがうら・水戸・笠間・城里）のみ許可
+    """
+    if WEATHER_STATIC_PAGE_RE.search(title):
+        return True
+
+    if WEATHER_STATION_RE.search(title):
+        areas = allowed_areas or DEFAULT_WEATHER_AREAS
+        if not any(area in title for area in areas):
+            return True
+
+    return False
+
+
 def filter_and_tag_traffic(title: str) -> list:
-    """
-    交通ニュースの厳格判定＆エリアタグ付け。
-    茨城・対象地域の交通記事でない場合は空リスト [] を返して除外する。
-    """
-    # 1. ノイズ除外（芸能・人名・防犯など）
     if TRAFFIC_NOISE_RE.search(title):
         return []
-
-    # 2. タイトル自体に交通・事故・規制キーワードが必須
     if not TRAFFIC_KEYWORDS_RE.search(title):
         return []
 
-    # 3. 対象5エリアのマッチング
     area_tags = []
     for label, pattern in TRAFFIC_AREA_RULES:
         if pattern.search(title):
@@ -249,15 +305,11 @@ def filter_and_tag_traffic(title: str) -> list:
 
     has_ibaraki = bool(area_tags) or bool(IBARAKI_SCOPE_RE.search(title))
 
-    # 4. 他県・遠方のみのニュースを除外（例：東京都の圏央道、福島・宮城の常磐道、九州道）
     if OUT_OF_AREA_RE.search(title) and not has_ibaraki:
         return []
-
-    # 5. 茨城に関する地名が一切タイトルに無い記事は除外
     if not has_ibaraki:
         return []
 
-    # 6. 高速・主要国道タグの付与
     if TRAFFIC_HIGHWAY_RE.search(title):
         area_tags.append("高速・国道")
 
@@ -277,17 +329,23 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
 
     limit = int(source.get("limit", 20))
     category = source.get("category", "domestic")
+    require_ibaraki_title = bool(source.get("require_ibaraki_title", False))
+    weather_areas = source.get("weather_areas", DEFAULT_WEATHER_AREAS)
     items = []
 
     for node in nodes:
         title_raw = ""
+        desc_raw = ""
         link = ""
         date_raw = ""
+        origin_source = ""
 
         for child in node:
             lname = local_name(child.tag).lower()
             if lname == "title" and not title_raw:
                 title_raw = (child.text or "").strip()
+            elif lname in ("description", "summary") and not desc_raw:
+                desc_raw = (child.text or "").strip()
             elif lname == "link" and not link:
                 if is_atom:
                     href = (child.attrib.get("href") or "").strip()
@@ -296,12 +354,33 @@ def parse_feed(xml_bytes: bytes, source: dict) -> list:
                     link = (child.text or "").strip()
             elif lname in ("pubdate", "date", "published", "updated") and not date_raw:
                 date_raw = (child.text or "").strip()
+            elif lname == "source" and not origin_source:
+                origin_source = (child.text or "").strip()
+
+        if not title_raw and desc_raw:
+            first_line = desc_raw.splitlines()[0].strip()
+            title_raw = first_line or desc_raw
+
+        if category == "ibaraki" and origin_source and "岩手日報" in origin_source:
+            continue
 
         title = clean_title(title_raw)
         if not title or not link:
             continue
 
-        # 交通カテゴリはタイトル厳格フィルターを通過したものだけ採用
+        # 全媒体共通：震度3以下の関東外地震＆固定地震ポータルをカット
+        if should_drop_earthquake(title):
+            continue
+
+        # 気象カテゴリ：アメダス・レーダーを5エリアに限定＆過去実況スパム除外
+        if category == "weather" and should_drop_weather(title, weather_areas):
+            continue
+
+        # 茨城全般：タイトルに茨城県内の地名が含まれない記事を除外
+        if require_ibaraki_title and not IBARAKI_SCOPE_RE.search(title):
+            continue
+
+        # 交通カテゴリ：厳格フィルター
         areas = None
         if category == "traffic":
             areas = filter_and_tag_traffic(title)
@@ -368,7 +447,6 @@ def fetch_source(source: dict) -> tuple:
             "detail": " / ".join(errors),
         }
 
-    # サムネイル未取得の公式RSS記事のみ、先頭10件まで og:image を軽量補完
     if source.get("fetch_ogp"):
         missing = [a for a in items[:10] if not a.get("thumb") and "news.google.com" not in a["link"]]
         if missing:
@@ -428,6 +506,7 @@ def main():
 
     cutoff_ms = int((time.time() - MAX_KEEP_DAYS * 86400) * 1000)
     valid_source_ids = {s["id"] for s in sources}
+    source_map = {s["id"]: s for s in sources}
     kept_old = [
         a for a in existing_articles
         if a.get("sourceId") in valid_source_ids
@@ -435,12 +514,17 @@ def main():
         and (not a.get("ts") or a["ts"] >= cutoff_ms)
     ]
 
-    # 既存キャッシュに残っていた壊れたタイトル・交通ノイズも一掃
     cleaned_old = []
     for a in kept_old:
         t = clean_title(a.get("title", ""))
         if not t:
             continue
+        if should_drop_earthquake(t):
+            continue
+        if a.get("category") == "weather":
+            areas_cfg = source_map.get(a.get("sourceId"), {}).get("weather_areas", DEFAULT_WEATHER_AREAS)
+            if should_drop_weather(t, areas_cfg):
+                continue
         if a.get("category") == "traffic":
             areas = filter_and_tag_traffic(t)
             if not areas:
