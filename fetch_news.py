@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 MyNews RSS自動収集スクリプト（Python標準ライブラリ完結）
-sources.json を読み込み、各媒体のRSS/Atom/RDFを取得して news.json を生成します。
+sources.json を読み込み、各媒体のRSS/Atom/RDFを取得して news.json に累積マージします。
 """
 
 import concurrent.futures
@@ -19,8 +19,9 @@ from datetime import datetime, timezone, timedelta
 
 SOURCES_FILE = "sources.json"
 OUTPUT_FILE = "news.json"
-MAX_KEEP_DAYS = 7
-MAX_ARTICLES = 600
+MAX_KEEP_DAYS = 7          # 7日より古い記事は自動掃除
+MAX_PER_SOURCE = 100       # 1媒体あたりの最大保持件数（30分毎の累積）
+MAX_ARTICLES = 1500        # news.json 全体の最大保持件数
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 JST = timezone(timedelta(hours=9))
@@ -28,7 +29,7 @@ JST = timezone(timedelta(hours=9))
 _gnews_lock = threading.Lock()
 _last_gnews_ts = 0.0
 
-# 全媒体共通：ニュースではないゴミページ（検索結果・知恵袋・求人・不動産・映画上映時間・通販等）を確実に除外
+# 全媒体共通：ニュースではないゴミページを確実に除外
 GLOBAL_NON_NEWS_TITLE_RE = re.compile(
     r"(の検索結果$|"
     r"リアルタイム検索|"
@@ -43,7 +44,7 @@ GLOBAL_NON_NEWS_TITLE_RE = re.compile(
     r"に質問です。)"
 )
 
-# 全媒体共通：非ニュース発信元（Googleニュースの <source> タグ名で除外）
+# 全媒体共通：非ニュース発信元
 BLOCKED_ORIGIN_SOURCES_RE = re.compile(
     r"(Yahoo!知恵袋|知恵袋|Yahoo!リアルタイム検索|"
     r"Ameba|アメブロ|Amebaブログ|"
@@ -56,7 +57,7 @@ BLOCKED_ORIGIN_SOURCES_RE = re.compile(
     r"岩手日報)"
 )
 
-# 茨城県内の地名・関連ワード（茨城全般のタイトルチェック用）
+# 茨城県内の地名・関連ワード
 IBARAKI_SCOPE_RE = re.compile(
     r"(茨城|土浦|水戸|つくば|筑波|笠間|城里|友部|石岡|かすみがうら|阿見|岩間|桜川|"
     r"ひたちなか|那珂|谷田部|牛久|守谷|谷和原|稲敷|日立|常陸|東海村|大洗|鉾田|鹿嶋|鹿島|"
@@ -183,7 +184,6 @@ def clean_title(raw: str) -> str:
 
 
 def normalize_title_key(title: str) -> str:
-    """URLが違っても同一記事のダブりを検出するための正規化キー"""
     t = title.translate(FULLWIDTH_DIGITS).lower()
     t = re.sub(r"\[[^\]]*\]|【[^】]*】|（[^）]*）|\([^)]*\)", "", t)
     t = re.sub(r"[\s\u3000・、。,.!！?？「」『』\"'\-–—:/／|｜]+", "", t)
@@ -191,12 +191,10 @@ def normalize_title_key(title: str) -> str:
 
 
 def is_non_news_noise(title: str, origin_source: str = "") -> bool:
-    """検索結果ページ・SNS投稿・知恵袋・求人・不動産・通販などの非ニュースを除外"""
     if origin_source and BLOCKED_ORIGIN_SOURCES_RE.search(origin_source):
         return True
     if GLOBAL_NON_NEWS_TITLE_RE.search(title):
         return True
-    # ハッシュタグが2個以上あるSNS宣伝投稿を除外
     if len(re.findall(r"[#＃]\S+", title)) >= 2:
         return True
     return False
@@ -355,7 +353,7 @@ def parse_feed(xml_bytes: bytes, source: dict, feed_url: str = "") -> list:
         nodes = [el for el in root.iter() if local_name(el.tag) == "entry"]
         is_atom = True
 
-    limit = int(source.get("limit", 20))
+    limit = int(source.get("limit", 50))
     category = source.get("category", "domestic")
     require_ibaraki_title = bool(source.get("require_ibaraki_title", False))
     require_raw_title_match = source.get("require_raw_title_match", "")
@@ -392,7 +390,6 @@ def parse_feed(xml_bytes: bytes, source: dict, feed_url: str = "") -> list:
             first_line = desc_raw.splitlines()[0].strip()
             title_raw = first_line or desc_raw
 
-        # 元タイトルに特定文字列を必須とするソース（例：Yahoo!ニュース内の茨城新聞クロスアイ記事のみ通す）
         if require_raw_title_match and not is_direct_official_social:
             if require_raw_title_match not in title_raw:
                 continue
@@ -401,23 +398,15 @@ def parse_feed(xml_bytes: bytes, source: dict, feed_url: str = "") -> list:
         if not title or not link:
             continue
 
-        # 全媒体共通：検索結果ページ・知恵袋・SNS宣伝・不動産・求人などの非ニュースを除外
         if is_non_news_noise(title, origin_source):
             continue
-
-        # 全媒体共通：震度3以下の関東外地震＆固定地震ポータルをカット
         if should_drop_earthquake(title):
             continue
-
-        # 気象カテゴリ：アメダス・レーダーを5エリアに限定＆過去実況スパム除外
         if category == "weather" and should_drop_weather(title, weather_areas):
             continue
-
-        # 茨城全般：タイトルに茨城県内の地名が含まれない記事を除外
         if require_ibaraki_title and not IBARAKI_SCOPE_RE.search(title):
             continue
 
-        # 交通カテゴリ：厳格フィルター
         areas = None
         if category == "traffic":
             areas = filter_and_tag_traffic(title)
@@ -441,7 +430,6 @@ def parse_feed(xml_bytes: bytes, source: dict, feed_url: str = "") -> list:
             item["areas"] = areas
         items.append(item)
 
-    # 同一ソース内でのタイトル重複を除去してから上位 limit 件を採用
     items.sort(key=lambda x: x["ts"], reverse=True)
     deduped_source = []
     seen_titles = set()
@@ -464,7 +452,7 @@ def format_err(e: Exception) -> str:
     return type(e).__name__
 
 
-def fetch_source(source: dict) -> tuple:
+def fetch_source(source: dict, old_thumb_map: dict) -> tuple:
     urls = [source["url"]]
     if source.get("fallback_urls"):
         urls.extend(source["fallback_urls"])
@@ -499,8 +487,13 @@ def fetch_source(source: dict) -> tuple:
             "detail": " / ".join(errors),
         }
 
+    # 既存キャッシュからサムネイルを先に戻す（不要なOGP取得を回避）
+    for a in items:
+        if not a.get("thumb") and a["link"] in old_thumb_map:
+            a["thumb"] = old_thumb_map[a["link"]]
+
     if source.get("fetch_ogp"):
-        missing = [a for a in items[:10] if not a.get("thumb") and "news.google.com" not in a["link"]]
+        missing = [a for a in items[:15] if not a.get("thumb") and "news.google.com" not in a["link"]]
         if missing:
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
                 fut_map = {ex.submit(fetch_og_image, a["link"]): a for a in missing}
@@ -516,6 +509,7 @@ def fetch_source(source: dict) -> tuple:
         "color": source["color"],
         "ok": True,
         "count": len(items),
+        "used_label": used_label,
         "detail": f"{used_label} ({len(items)}件)",
     }
 
@@ -531,43 +525,29 @@ def load_existing_articles() -> list:
         return []
 
 
-def main():
-    with open(SOURCES_FILE, "r", encoding="utf-8") as f:
-        sources = json.load(f)
+def merge_and_prune(sources: list, new_articles: list, existing_articles: list, now_ts_ms: int = None) -> tuple:
+    """
+    今回取得した記事と過去の蓄積記事を累積マージする。
+    ・取得成功した媒体の過去記事も捨てずに残す（7日以内・1媒体あたり最大 MAX_PER_SOURCE 件）
+    ・URL重複＆カテゴリ内タイトル重複を除去
+    ・最新の設定（色・媒体名・カテゴリ・フィルター）を再適用
+    """
+    if now_ts_ms is None:
+        now_ts_ms = int(time.time() * 1000)
 
-    existing_articles = load_existing_articles()
-    old_thumb_map = {a["link"]: a["thumb"] for a in existing_articles if a.get("link") and a.get("thumb")}
-
-    succeeded_ids = set()
-    new_articles = []
-    source_statuses = {}
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-        futures = [executor.submit(fetch_source, src) for src in sources]
-        for fut in concurrent.futures.as_completed(futures):
-            sid, items, status = fut.result()
-            source_statuses[sid] = status
-            if status["ok"]:
-                succeeded_ids.add(sid)
-                for a in items:
-                    if not a.get("thumb") and a["link"] in old_thumb_map:
-                        a["thumb"] = old_thumb_map[a["link"]]
-                new_articles.extend(items)
-
-    ordered_statuses = [source_statuses[s["id"]] for s in sources if s["id"] in source_statuses]
-
-    cutoff_ms = int((time.time() - MAX_KEEP_DAYS * 86400) * 1000)
-    valid_source_ids = {s["id"] for s in sources}
+    cutoff_ms = now_ts_ms - MAX_KEEP_DAYS * 86400 * 1000
     source_map = {s["id"]: s for s in sources}
-    kept_old = [
-        a for a in existing_articles
-        if a.get("sourceId") in valid_source_ids
-        and a.get("sourceId") not in succeeded_ids
-        and (not a.get("ts") or a["ts"] >= cutoff_ms)
-    ]
 
+    # 既存記事を最新ルールでクリーニング＆メタ情報同期
     cleaned_old = []
-    for a in kept_old:
+    for a in existing_articles:
+        sid = a.get("sourceId", "")
+        src = source_map.get(sid)
+        if not src:
+            continue
+        ts = a.get("ts", 0)
+        if ts and ts < cutoff_ms:
+            continue
         t = clean_title(a.get("title", ""))
         if not t:
             continue
@@ -575,37 +555,111 @@ def main():
             continue
         if should_drop_earthquake(t):
             continue
-        if a.get("category") == "weather":
-            areas_cfg = source_map.get(a.get("sourceId"), {}).get("weather_areas", DEFAULT_WEATHER_AREAS)
+
+        cat = src.get("category", "domestic")
+        if cat == "weather":
+            areas_cfg = src.get("weather_areas", DEFAULT_WEATHER_AREAS)
             if should_drop_weather(t, areas_cfg):
                 continue
-        if a.get("category") == "traffic":
+        if src.get("require_ibaraki_title") and not IBARAKI_SCOPE_RE.search(t):
+            continue
+
+        item = {
+            "title": t,
+            "link": a.get("link", ""),
+            "ts": ts,
+            "thumb": a.get("thumb", ""),
+            "sourceId": sid,
+            "sourceName": src["name"],
+            "sourceColor": src["color"],
+            "category": cat,
+        }
+        if cat == "traffic":
             areas = filter_and_tag_traffic(t)
             if not areas:
                 continue
-            a["areas"] = areas
-        cleaned_old.append(a)
+            item["areas"] = areas
+        cleaned_old.append(item)
 
-    merged = [a for a in (new_articles + cleaned_old) if not a.get("ts") or a["ts"] >= cutoff_ms]
+    # 新着を優先しつつ、同一URLの既存サムネイルを補完
+    old_by_link = {a["link"]: a for a in cleaned_old if a.get("link")}
+    valid_new = []
+    for a in new_articles:
+        if a.get("ts") and a["ts"] < cutoff_ms:
+            continue
+        if not a.get("thumb") and a["link"] in old_by_link and old_by_link[a["link"]].get("thumb"):
+            a["thumb"] = old_by_link[a["link"]]["thumb"]
+        valid_new.append(a)
 
-    # URL重複＆同一ソース内・同一カテゴリ内のタイトル重複を除去して新着順ソート
+    # 媒体ごとに累積マージ（新着優先 → 過去記事）し、各社最大 MAX_PER_SOURCE 件に整理
+    combined = valid_new + cleaned_old
+    combined.sort(key=lambda x: x.get("ts", 0), reverse=True)
+
+    per_source_counts = {}
     seen_links = set()
     seen_cat_titles = set()
     deduped = []
-    for a in sorted(merged, key=lambda x: x.get("ts", 0), reverse=True):
+
+    for a in combined:
         link = a.get("link", "")
+        sid = a.get("sourceId", "")
         if not link or link in seen_links:
             continue
+
+        src = source_map.get(sid)
+        max_keep = max(int(src.get("limit", 50)), MAX_PER_SOURCE) if src else MAX_PER_SOURCE
+        if per_source_counts.get(sid, 0) >= max_keep:
+            continue
+
         tkey = normalize_title_key(a.get("title", ""))
         cat_tkey = (a.get("category", ""), tkey) if tkey else None
         if cat_tkey and cat_tkey in seen_cat_titles:
             continue
+
         seen_links.add(link)
         if cat_tkey:
             seen_cat_titles.add(cat_tkey)
+        per_source_counts[sid] = per_source_counts.get(sid, 0) + 1
         deduped.append(a)
+
         if len(deduped) >= MAX_ARTICLES:
             break
+
+    return deduped, per_source_counts
+
+
+def main():
+    with open(SOURCES_FILE, "r", encoding="utf-8") as f:
+        sources = json.load(f)
+
+    existing_articles = load_existing_articles()
+    old_thumb_map = {a["link"]: a["thumb"] for a in existing_articles if a.get("link") and a.get("thumb")}
+
+    new_articles = []
+    source_statuses = {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [executor.submit(fetch_source, src, old_thumb_map) for src in sources]
+        for fut in concurrent.futures.as_completed(futures):
+            sid, items, status = fut.result()
+            source_statuses[sid] = status
+            if status["ok"]:
+                new_articles.extend(items)
+
+    deduped, per_source_counts = merge_and_prune(sources, new_articles, existing_articles)
+
+    ordered_statuses = []
+    for s in sources:
+        st = source_statuses.get(s["id"])
+        if not st:
+            continue
+        kept_cnt = per_source_counts.get(s["id"], 0)
+        if st["ok"]:
+            label = st.pop("used_label", "primary")
+            st["detail"] = f"{label} (取得{st['count']}/計{kept_cnt}件)"
+        elif kept_cnt > 0:
+            st["detail"] = f"{st['detail']} (過去{kept_cnt}件維持)"
+        ordered_statuses.append(st)
 
     now_jst = datetime.now(JST)
     output = {
