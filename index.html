@@ -13,6 +13,8 @@
     --read: #9aa0a6;
     --border: #e5e7eb;
     --accent: #0b57d0;
+    --accent-soft: #e8f0fe;
+    --accent-border: #c2d7fa;
     --header-bg: #ffffff;
     --chip-bg: #eef0f4;
     --chip-active: #1a1a1a;
@@ -28,6 +30,8 @@
     --read: #63676c;
     --border: #2e2f33;
     --accent: #8ab4f8;
+    --accent-soft: rgba(138, 180, 248, 0.14);
+    --accent-border: rgba(138, 180, 248, 0.35);
     --header-bg: #1a1a1a;
     --chip-bg: #2c2d31;
     --chip-active: #e8eaed;
@@ -65,10 +69,12 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
   }
   .logo span { color: var(--accent); }
   .actions {
     display: flex;
+    align-items: center;
     gap: 6px;
   }
   .icon-btn {
@@ -76,16 +82,27 @@
     background: var(--card);
     color: var(--text);
     border-radius: 8px;
-    padding: 6px 10px;
+    padding: 6px 9px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     text-decoration: none;
+    white-space: nowrap;
+    min-height: 32px;
   }
   .icon-btn:active { opacity: 0.7; }
+  .icon-btn.switch-site {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
   .icon-btn.spinning .spin-icon {
     display: inline-block;
     animation: spin 0.8s linear infinite;
@@ -456,9 +473,10 @@
   <div class="top-bar">
     <div class="logo">My<span>News</span></div>
     <div class="actions">
-      <button id="refreshBtn" class="icon-btn" title="最新データを再読込"><span class="spin-icon">↻</span> 更新</button>
-      <button id="themeBtn" class="icon-btn" title="テーマ切替">🌙</button>
-      <button id="settingsBtn" class="icon-btn">⚙ 設定</button>
+      <a class="icon-btn switch-site" href="https://wataruna-lab.github.io/my-news-global/" title="海外版（Global News）へ移動">🌐 海外版</a>
+      <button id="refreshBtn" class="icon-btn" title="最新データを再読込" aria-label="更新"><span class="spin-icon">↻</span></button>
+      <button id="themeBtn" class="icon-btn" title="テーマ切替" aria-label="テーマ切替">🌙</button>
+      <button id="settingsBtn" class="icon-btn" title="設定" aria-label="設定">⚙</button>
     </div>
   </div>
   <div id="catTabs" class="cat-tabs"></div>
